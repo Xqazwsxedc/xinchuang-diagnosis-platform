@@ -13,6 +13,7 @@ apps/api-server/data/knowledge-files/
 apps/model-server/.venv/
 apps/model-server/__pycache__/
 apps/model-server/.bentoml/
+__pycache__/
 
 # Frontend
 apps/admin-web/node_modules/
