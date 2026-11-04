@@ -40,7 +40,17 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
         ),
         new SchemaChange("ledger_db_resource", "monitor_status", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_status VARCHAR(32) NOT NULL DEFAULT 'PENDING' COMMENT '监控可用状态'"),
         new SchemaChange("ledger_db_resource", "monitor_message", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_message VARCHAR(500) NULL COMMENT '监控接入说明或失败原因'"),
-        new SchemaChange("ledger_db_resource", "monitor_last_checked_at", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_last_checked_at DATETIME NULL COMMENT '最近监控校验时间'")
+        new SchemaChange("ledger_db_resource", "monitor_last_checked_at", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_last_checked_at DATETIME NULL COMMENT '最近监控校验时间'"),
+        new SchemaChange("opt_report", "capture_record_id", "ALTER TABLE opt_report ADD COLUMN capture_record_id BIGINT NULL COMMENT 'SQL采集快照ID'"),
+        new SchemaChange("opt_report", "diagnosis_code", "ALTER TABLE opt_report ADD COLUMN diagnosis_code VARCHAR(64) NULL COMMENT '规则诊断编码'"),
+        new SchemaChange("opt_report", "evidence_json", "ALTER TABLE opt_report ADD COLUMN evidence_json TEXT NULL COMMENT '规则证据JSON'"),
+        new SchemaChange("opt_report", "candidate_sql", "ALTER TABLE opt_report ADD COLUMN candidate_sql TEXT NULL COMMENT '模型候选SQL'"),
+        new SchemaChange("opt_report", "index_suggestion", "ALTER TABLE opt_report ADD COLUMN index_suggestion TEXT NULL COMMENT '索引建议'"),
+        new SchemaChange("opt_report", "model_name_snapshot", "ALTER TABLE opt_report ADD COLUMN model_name_snapshot VARCHAR(150) NULL COMMENT '模型名称快照'"),
+        new SchemaChange("opt_report", "model_version_snapshot", "ALTER TABLE opt_report ADD COLUMN model_version_snapshot VARCHAR(100) NULL COMMENT '模型版本快照'"),
+        new SchemaChange("opt_report", "model_status", "ALTER TABLE opt_report ADD COLUMN model_status VARCHAR(32) NULL COMMENT '模型状态'"),
+        new SchemaChange("opt_report", "model_output_json", "ALTER TABLE opt_report ADD COLUMN model_output_json TEXT NULL COMMENT '模型原始输出JSON'"),
+        new SchemaChange("opt_report", "verification_status", "ALTER TABLE opt_report ADD COLUMN verification_status VARCHAR(32) NOT NULL DEFAULT 'NOT_RUN' COMMENT '验证状态'")
     );
 
     private final JdbcTemplate jdbcTemplate;

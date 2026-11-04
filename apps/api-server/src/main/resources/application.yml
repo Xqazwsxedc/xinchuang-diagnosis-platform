@@ -74,3 +74,9 @@ ai:
       base-url: ${AI_ENGINE_BENTOML_BASE_URL:http://127.0.0.1:3000}
       connect-timeout: ${AI_ENGINE_BENTOML_CONNECT_TIMEOUT:3s}
       read-timeout: ${AI_ENGINE_BENTOML_READ_TIMEOUT:30s}
+    sql-optimization:
+      enabled: ${AI_ENGINE_SQL_OPTIMIZATION_ENABLED:false}
+      base-url: ${AI_ENGINE_SQL_OPTIMIZATION_BASE_URL:http://127.0.0.1:3000}
+      connect-timeout: ${AI_ENGINE_SQL_OPTIMIZATION_CONNECT_TIMEOUT:3s}
+      read-timeout: ${AI_ENGINE_SQL_OPTIMIZATION_READ_TIMEOUT:30s}
+      model-code: ${AI_ENGINE_SQL_OPTIMIZATION_MODEL_CODE:Qwen/Qwen2.5-Coder-3B-Instruct}

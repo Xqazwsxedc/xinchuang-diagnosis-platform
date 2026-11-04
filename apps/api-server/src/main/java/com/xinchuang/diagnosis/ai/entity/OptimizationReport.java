@@ -30,6 +30,16 @@ public class OptimizationReport extends BaseEntity {
     private String executeResult;
     private String beforeMetricsJson;
     private String afterMetricsJson;
+    private Long captureRecordId;
+    private String diagnosisCode;
+    private String evidenceJson;
+    private String candidateSql;
+    private String indexSuggestion;
+    private String modelNameSnapshot;
+    private String modelVersionSnapshot;
+    private String modelStatus;
+    private String modelOutputJson;
+    private String verificationStatus;
     private Long handledBy;
     private LocalDateTime handledAt;
     @TableField(exist = false)
@@ -79,6 +89,26 @@ public class OptimizationReport extends BaseEntity {
     public void setBeforeMetricsJson(String beforeMetricsJson) { this.beforeMetricsJson = beforeMetricsJson; }
     public String getAfterMetricsJson() { return afterMetricsJson; }
     public void setAfterMetricsJson(String afterMetricsJson) { this.afterMetricsJson = afterMetricsJson; }
+    public Long getCaptureRecordId() { return captureRecordId; }
+    public void setCaptureRecordId(Long value) { captureRecordId = value; }
+    public String getDiagnosisCode() { return diagnosisCode; }
+    public void setDiagnosisCode(String value) { diagnosisCode = value; }
+    public String getEvidenceJson() { return evidenceJson; }
+    public void setEvidenceJson(String value) { evidenceJson = value; }
+    public String getCandidateSql() { return candidateSql; }
+    public void setCandidateSql(String value) { candidateSql = value; }
+    public String getIndexSuggestion() { return indexSuggestion; }
+    public void setIndexSuggestion(String value) { indexSuggestion = value; }
+    public String getModelNameSnapshot() { return modelNameSnapshot; }
+    public void setModelNameSnapshot(String value) { modelNameSnapshot = value; }
+    public String getModelVersionSnapshot() { return modelVersionSnapshot; }
+    public void setModelVersionSnapshot(String value) { modelVersionSnapshot = value; }
+    public String getModelStatus() { return modelStatus; }
+    public void setModelStatus(String value) { modelStatus = value; }
+    public String getModelOutputJson() { return modelOutputJson; }
+    public void setModelOutputJson(String value) { modelOutputJson = value; }
+    public String getVerificationStatus() { return verificationStatus; }
+    public void setVerificationStatus(String value) { verificationStatus = value; }
     public Long getHandledBy() { return handledBy; }
     public void setHandledBy(Long handledBy) { this.handledBy = handledBy; }
     public LocalDateTime getHandledAt() { return handledAt; }

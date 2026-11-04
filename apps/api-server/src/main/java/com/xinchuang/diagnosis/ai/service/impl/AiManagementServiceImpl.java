@@ -14,6 +14,7 @@ import com.xinchuang.diagnosis.ai.entity.KnowledgeInstance;
 import com.xinchuang.diagnosis.ai.entity.OptimizationReport;
 import com.xinchuang.diagnosis.ai.entity.ResultStatusLog;
 import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
+import com.xinchuang.diagnosis.ai.optimization.PerformanceOptimizationExecutionDispatcher;
 import com.xinchuang.diagnosis.ai.mapper.AiModelMapper;
 import com.xinchuang.diagnosis.ai.mapper.AiTaskMapper;
 import com.xinchuang.diagnosis.ai.mapper.DefectReportMapper;
@@ -48,6 +49,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -69,6 +71,38 @@ public class AiManagementServiceImpl implements AiManagementService {
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
     private final SysUserMapper sysUserMapper;
+    private final PerformanceOptimizationExecutionDispatcher performanceOptimizationDispatcher;
+
+    @Autowired
+    public AiManagementServiceImpl(AiModelMapper aiModelMapper,
+                                   AiTaskMapper aiTaskMapper,
+                                   TaskExecRecordMapper taskExecRecordMapper,
+                                   KnowledgeInstanceMapper knowledgeInstanceMapper,
+                                   FaultReportMapper faultReportMapper,
+                                   DefectReportMapper defectReportMapper,
+                                   OptimizationReportMapper optimizationReportMapper,
+                                   ResultStatusLogMapper resultStatusLogMapper,
+                                   BusinessSystemMapper businessSystemMapper,
+                                   DbResourceMapper dbResourceMapper,
+                                   AuditLogService auditLogService,
+                                   ObjectMapper objectMapper,
+                                   SysUserMapper sysUserMapper,
+                                   PerformanceOptimizationExecutionDispatcher performanceOptimizationDispatcher) {
+        this.aiModelMapper = aiModelMapper;
+        this.aiTaskMapper = aiTaskMapper;
+        this.taskExecRecordMapper = taskExecRecordMapper;
+        this.knowledgeInstanceMapper = knowledgeInstanceMapper;
+        this.faultReportMapper = faultReportMapper;
+        this.defectReportMapper = defectReportMapper;
+        this.optimizationReportMapper = optimizationReportMapper;
+        this.resultStatusLogMapper = resultStatusLogMapper;
+        this.businessSystemMapper = businessSystemMapper;
+        this.dbResourceMapper = dbResourceMapper;
+        this.auditLogService = auditLogService;
+        this.objectMapper = objectMapper;
+        this.sysUserMapper = sysUserMapper;
+        this.performanceOptimizationDispatcher = performanceOptimizationDispatcher;
+    }
 
     public AiManagementServiceImpl(AiModelMapper aiModelMapper,
                                    AiTaskMapper aiTaskMapper,
@@ -83,19 +117,9 @@ public class AiManagementServiceImpl implements AiManagementService {
                                    AuditLogService auditLogService,
                                    ObjectMapper objectMapper,
                                    SysUserMapper sysUserMapper) {
-        this.aiModelMapper = aiModelMapper;
-        this.aiTaskMapper = aiTaskMapper;
-        this.taskExecRecordMapper = taskExecRecordMapper;
-        this.knowledgeInstanceMapper = knowledgeInstanceMapper;
-        this.faultReportMapper = faultReportMapper;
-        this.defectReportMapper = defectReportMapper;
-        this.optimizationReportMapper = optimizationReportMapper;
-        this.resultStatusLogMapper = resultStatusLogMapper;
-        this.businessSystemMapper = businessSystemMapper;
-        this.dbResourceMapper = dbResourceMapper;
-        this.auditLogService = auditLogService;
-        this.objectMapper = objectMapper;
-        this.sysUserMapper = sysUserMapper;
+        this(aiModelMapper, aiTaskMapper, taskExecRecordMapper, knowledgeInstanceMapper, faultReportMapper,
+            defectReportMapper, optimizationReportMapper, resultStatusLogMapper, businessSystemMapper, dbResourceMapper,
+            auditLogService, objectMapper, sysUserMapper, null);
     }
 
     @Override
@@ -377,6 +401,9 @@ public class AiManagementServiceImpl implements AiManagementService {
         aiTaskMapper.updateById(task);
         auditLogService.recordSuccess("AI任务", "EXECUTE", "AI_TASK", id,
             waitingForEngine ? "已受理AI任务，等待引擎处理：" + task.getTaskName() : "手动执行AI任务：" + task.getTaskName());
+        if (PERFORMANCE_OPTIMIZATION.equals(task.getTaskType()) && performanceOptimizationDispatcher != null) {
+            performanceOptimizationDispatcher.submit(record.getId());
+        }
         return record;
     }
 

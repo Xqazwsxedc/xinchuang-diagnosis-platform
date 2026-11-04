@@ -267,6 +267,19 @@ export interface OptimizationReportItem {
   optimizationContent?: string
   confidence?: number
   executeResult?: string
+  sqlFingerprint?: string
+  executionPlanJson?: string
+  slowSqlMetricsJson?: string
+  captureRecordId?: string
+  diagnosisCode?: string
+  evidenceJson?: string
+  candidateSql?: string
+  indexSuggestion?: string
+  modelNameSnapshot?: string
+  modelVersionSnapshot?: string
+  modelStatus?: string
+  modelOutputJson?: string
+  verificationStatus?: string
   processStatus: ProcessStatus
   taskNameSnapshot?: string
   creatorName?: string

@@ -15,6 +15,17 @@
 4. 执行 `powershell -ExecutionPolicy Bypass -File .\deploy\windows\start.ps1`。
 5. 浏览器访问 `http://localhost`，然后执行 `status.ps1` 验证。
 
+## SQL 优化模型
+
+第一版性能优化执行默认使用 `opt_sql_sample` 的 MySQL 种子样本完成采集和规则诊断，不依赖外部业务数据库。若要启用本地 Qwen2.5-Coder 建议生成服务：
+
+1. 在模型机安装 `apps/model-server/requirements.txt`，准备 `Qwen/Qwen2.5-Coder-3B-Instruct` 权重。
+2. 设置 `SQL_ENGINE_USE_LOCAL_MODEL=1`；Windows 文本模型环境建议同时设置 `SQL_ENGINE_DISABLE_TORCHVISION=1`。
+3. 启动 `python -m bentoml serve service:TimeSeriesAnomalyService --port 3000`。
+4. 将 Spring Boot 的 `AI_ENGINE_SQL_OPTIMIZATION_ENABLED=true` 和 `AI_ENGINE_SQL_OPTIMIZATION_BASE_URL=http://127.0.0.1:3000` 写入 `.env` 或进程环境后重启 API。
+
+模型不可用时，平台仍保存规则诊断报告；Qwen 只生成候选 SQL 和说明，系统不会自动执行任何数据库变更。
+
 ## 日常操作
 
 - 更新代码后：执行 `build.ps1`，再执行 `stop.ps1` 和 `start.ps1`。`build.ps1` 会先清空 `runtime/site`，再同步当前前端构建结果，避免旧 hash 静态资源残留。

@@ -19,7 +19,7 @@ class SystemSchemaCompatibilityInitializerTest {
 
         new SystemSchemaCompatibilityInitializer(jdbcTemplate).run(new DefaultApplicationArguments());
 
-        verify(jdbcTemplate, times(8)).execute(any(String.class));
+        verify(jdbcTemplate, times(18)).execute(any(String.class));
         verify(jdbcTemplate).execute("ALTER TABLE sys_user ADD COLUMN avatar_url VARCHAR(500) NULL COMMENT '头像地址'");
         verify(jdbcTemplate).execute("ALTER TABLE sys_role ADD COLUMN data_scope VARCHAR(32) NOT NULL DEFAULT 'ALL' COMMENT '数据权限：ALL/DEPARTMENT/SELF/CUSTOM'");
         verify(jdbcTemplate).execute("ALTER TABLE sys_role ADD COLUMN data_scope_config VARCHAR(500) NULL COMMENT '自定义数据权限配置'");
