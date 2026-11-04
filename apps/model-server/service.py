@@ -3,7 +3,11 @@
 import math
 
 import bentoml
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from sql_engine.contracts import CONTRACT_VERSION, SqlOptimizationRequest
+from sql_engine.model_manager import ModelUnavailableError
+from sql_engine.optimization_engine import QwenSqlOptimizationEngine
 
 
 class TimeSeriesRequest(BaseModel):
@@ -41,9 +45,46 @@ class TimeSeriesResponse(BaseModel):
     anomalies: list[AnomalyPoint]
 
 
+class SqlOptimizationRequestModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    contract_version: str = Field(default=CONTRACT_VERSION, alias="contractVersion")
+    request_id: str = Field(min_length=1, alias="requestId")
+    model_code: str = Field(default="Qwen/Qwen2.5-Coder-3B-Instruct", alias="modelCode")
+    dialect: str = "mysql"
+    schema_ddl: str = Field(default="", alias="schemaDdl")
+    indexes: list[str] = Field(default_factory=list)
+    sql: str
+    explain: str = ""
+    evidence: list[dict] = Field(default_factory=list)
+    constraints: list[str] = Field(default_factory=list)
+    max_tokens: int = Field(default=768, ge=32, le=2048, alias="maxTokens")
+
+
+class SqlOptimizationResponseModel(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    contract_version: str = Field(alias="contractVersion")
+    request_id: str = Field(alias="requestId")
+    model_code: str = Field(alias="modelCode")
+    model_version: str = Field(alias="modelVersion")
+    summary: str
+    optimization_type: str = Field(alias="optimizationType")
+    candidate_sql: str = Field(alias="candidateSql")
+    index_suggestion: str = Field(alias="indexSuggestion")
+    risk: str
+    reasoning: str
+    confidence: float
+    validation: dict
+    model_status: str = Field(default="SUCCESS", alias="modelStatus")
+    warnings: list[str] = Field(default_factory=list)
+    raw_output: str = Field(default="", alias="rawOutput")
+
+
 @bentoml.service(name="time-series-anomaly-verification")
 class TimeSeriesAnomalyService:
     """A deterministic fake model used only to verify the serving contract."""
+
+    def __init__(self):
+        self.sql_engine = QwenSqlOptimizationEngine()
 
     @bentoml.api
     def predict(self, request: TimeSeriesRequest, /) -> TimeSeriesResponse:
@@ -78,3 +119,37 @@ class TimeSeriesAnomalyService:
             pointCount=len(request.timestamps),
             anomalies=anomalies,
         )
+
+    @bentoml.api(route="/api/v1/sql/optimize")
+    def optimize(self, request: SqlOptimizationRequestModel) -> dict:
+        try:
+            result = self.sql_engine.optimize(
+                SqlOptimizationRequest(
+                    contract_version=request.contract_version,
+                    request_id=request.request_id,
+                    model_code=request.model_code,
+                    dialect=request.dialect,
+                    schema_ddl=request.schema_ddl,
+                    indexes=request.indexes,
+                    sql=request.sql,
+                    explain=request.explain,
+                    evidence=request.evidence,
+                    constraints=request.constraints,
+                    max_tokens=request.max_tokens,
+                )
+            )
+            return SqlOptimizationResponseModel.model_validate(result.to_dict()).model_dump(by_alias=True)
+        except ModelUnavailableError as exc:
+            return {
+                "requestId": request.request_id,
+                "errorCode": exc.code,
+                "errorStage": exc.stage,
+                "modelRequired": True,
+            }
+        except Exception as exc:
+            return {
+                "requestId": request.request_id,
+                "errorCode": "internal_error",
+                "errorStage": "service",
+                "error": str(exc)[:300],
+            }

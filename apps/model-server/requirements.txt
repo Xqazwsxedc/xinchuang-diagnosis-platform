@@ -1,2 +1,8 @@
 bentoml>=1.4,<2
 pydantic>=2.10,<3
+sqlglot>=26,<31
+# Qwen runtime dependencies (install in the model host):
+# torch>=2.3
+# transformers>=4.45
+# accelerate>=0.34
+# bitsandbytes>=0.43; platform_system != "Windows"
