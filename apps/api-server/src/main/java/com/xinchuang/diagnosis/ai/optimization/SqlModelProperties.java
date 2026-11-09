@@ -9,8 +9,8 @@ import org.springframework.stereotype.Component;
 public class SqlModelProperties {
     private String baseUrl = "http://127.0.0.1:3000";
     private Duration connectTimeout = Duration.ofSeconds(3);
-    private Duration readTimeout = Duration.ofSeconds(30);
-    private boolean enabled;
+    private Duration readTimeout = Duration.ofSeconds(300);
+    private boolean enabled = true;
     private String modelCode = "Qwen/Qwen2.5-Coder-3B-Instruct";
 
     public String getBaseUrl() { return baseUrl; }

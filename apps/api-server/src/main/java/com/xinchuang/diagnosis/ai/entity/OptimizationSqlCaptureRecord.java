@@ -21,6 +21,7 @@ public class OptimizationSqlCaptureRecord extends BaseEntity {
     private Long execCount;
     private String explainJson;
     private String schemaContextJson;
+    private String optimizationContextJson;
     private String collectionStatus;
     private LocalDateTime collectedAt;
     private String errorMessage;
@@ -53,6 +54,8 @@ public class OptimizationSqlCaptureRecord extends BaseEntity {
     public void setExplainJson(String value) { explainJson = value; }
     public String getSchemaContextJson() { return schemaContextJson; }
     public void setSchemaContextJson(String value) { schemaContextJson = value; }
+    public String getOptimizationContextJson() { return optimizationContextJson; }
+    public void setOptimizationContextJson(String value) { optimizationContextJson = value; }
     public String getCollectionStatus() { return collectionStatus; }
     public void setCollectionStatus(String value) { collectionStatus = value; }
     public LocalDateTime getCollectedAt() { return collectedAt; }

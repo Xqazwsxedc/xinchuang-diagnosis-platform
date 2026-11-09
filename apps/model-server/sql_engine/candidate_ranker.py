@@ -43,7 +43,7 @@ _PARSER_DIALECTS = {
 }
 
 
-def _structure_violations(original_sql: str, candidate_sql: str) -> list[str]:
+def _structure_violations(original_sql: str, candidate_sql: str, dialect: str = "generic") -> list[str]:
     original = (original_sql or "").upper()
     candidate = (candidate_sql or "").upper()
     violations: list[str] = []
@@ -79,7 +79,44 @@ def _structure_violations(original_sql: str, candidate_sql: str) -> list[str]:
     candidate_projection = projection_count(candidate_sql)
     if original_projection and candidate_projection and candidate_projection < original_projection:
         violations.append("输出列数量")
+
+    parser_dialect = _PARSER_DIALECTS.get((dialect or "generic").lower())
+    try:
+        original_ast = sqlglot.parse_one(original_sql, read=parser_dialect)
+        candidate_ast = sqlglot.parse_one(candidate_sql, read=parser_dialect)
+    except (SqlglotError, ValueError):
+        return violations
+
+    if type(original_ast) is not type(candidate_ast):
+        violations.append("查询结构")
+    else:
+        labels = {
+            "expressions": "输出列",
+            "from_": "FROM 表来源",
+            "joins": "JOIN 结构",
+            "where": "WHERE 过滤条件",
+            "group": "GROUP BY 聚合",
+            "having": "HAVING 聚合过滤",
+            "order": "ORDER BY 排序",
+            "limit": "LIMIT 分页值",
+            "offset": "OFFSET 分页值",
+        }
+        for key in original_ast.args.keys() | candidate_ast.args.keys():
+            original_value = _semantic_signature(original_ast.args.get(key), parser_dialect)
+            candidate_value = _semantic_signature(candidate_ast.args.get(key), parser_dialect)
+            if original_value != candidate_value:
+                violations.append(labels.get(key, "SQL 结构 " + key))
     return violations
+
+
+def _semantic_signature(value: Any, dialect: str | None) -> Any:
+    if isinstance(value, exp.Expression):
+        return value.sql(dialect=dialect)
+    if isinstance(value, (list, tuple)):
+        return tuple(_semantic_signature(item, dialect) for item in value)
+    if isinstance(value, dict):
+        return tuple(sorted((key, _semantic_signature(item, dialect)) for key, item in value.items()))
+    return value
 
 
 def _parse_candidate(raw: str, cleaned: str, dialect: str) -> tuple[bool, str | None]:
@@ -240,7 +277,7 @@ def rank_candidates(
             rejection_counts["read_only"] += 1
             continue
         if task == "optimize" and original_sql:
-            violations = _structure_violations(original_sql, cleaned)
+            violations = _structure_violations(original_sql, cleaned, dialect)
             if violations:
                 structure_rejections.extend(violations)
                 continue

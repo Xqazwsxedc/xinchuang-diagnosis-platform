@@ -33,6 +33,7 @@ class SqlOptimizationRequest:
     explain: str = ""
     evidence: list[dict[str, Any]] = field(default_factory=list)
     constraints: list[str] = field(default_factory=list)
+    optimization_context: dict[str, Any] = field(default_factory=dict)
     max_tokens: int = 768
 
 
@@ -50,6 +51,7 @@ class SqlOptimizationResponse:
     reasoning: str
     confidence: float
     validation: dict[str, Any]
+    required_params: list[str] = field(default_factory=list)
     model_status: str = "SUCCESS"
     warnings: list[str] = field(default_factory=list)
     raw_output: str = ""
@@ -67,6 +69,7 @@ class SqlOptimizationResponse:
             "risk": self.risk,
             "reasoning": self.reasoning,
             "confidence": self.confidence,
+            "requiredParams": self.required_params,
             "validation": self.validation,
             "modelStatus": self.model_status,
             "warnings": self.warnings,

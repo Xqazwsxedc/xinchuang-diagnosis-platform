@@ -21,6 +21,7 @@ public class OptimizationSqlSample extends BaseEntity {
     private Long execCount;
     private String explainJson;
     private String schemaContextJson;
+    private String optimizationContextJson;
     private String sourceType;
     private LocalDateTime sampleWindowStart;
     private LocalDateTime sampleWindowEnd;
@@ -54,6 +55,8 @@ public class OptimizationSqlSample extends BaseEntity {
     public void setExplainJson(String value) { explainJson = value; }
     public String getSchemaContextJson() { return schemaContextJson; }
     public void setSchemaContextJson(String value) { schemaContextJson = value; }
+    public String getOptimizationContextJson() { return optimizationContextJson; }
+    public void setOptimizationContextJson(String value) { optimizationContextJson = value; }
     public String getSourceType() { return sourceType; }
     public void setSourceType(String value) { sourceType = value; }
     public LocalDateTime getSampleWindowStart() { return sampleWindowStart; }

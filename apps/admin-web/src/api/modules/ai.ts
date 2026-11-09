@@ -275,6 +275,7 @@ export interface OptimizationReportItem {
   evidenceJson?: string
   candidateSql?: string
   indexSuggestion?: string
+  requiredParams?: string[]
   modelNameSnapshot?: string
   modelVersionSnapshot?: string
   modelStatus?: string

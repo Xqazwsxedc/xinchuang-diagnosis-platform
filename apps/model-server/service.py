@@ -57,6 +57,7 @@ class SqlOptimizationRequestModel(BaseModel):
     explain: str = ""
     evidence: list[dict] = Field(default_factory=list)
     constraints: list[str] = Field(default_factory=list)
+    optimization_context: dict = Field(default_factory=dict, alias="optimizationContext")
     max_tokens: int = Field(default=768, ge=32, le=2048, alias="maxTokens")
 
 
@@ -74,12 +75,13 @@ class SqlOptimizationResponseModel(BaseModel):
     reasoning: str
     confidence: float
     validation: dict
+    required_params: list[str] = Field(default_factory=list, alias="requiredParams")
     model_status: str = Field(default="SUCCESS", alias="modelStatus")
     warnings: list[str] = Field(default_factory=list)
     raw_output: str = Field(default="", alias="rawOutput")
 
 
-@bentoml.service(name="time-series-anomaly-verification")
+@bentoml.service(name="time-series-anomaly-verification", traffic={"timeout": 300})
 class TimeSeriesAnomalyService:
     """A deterministic fake model used only to verify the serving contract."""
 
@@ -135,6 +137,7 @@ class TimeSeriesAnomalyService:
                     explain=request.explain,
                     evidence=request.evidence,
                     constraints=request.constraints,
+                    optimization_context=request.optimization_context,
                     max_tokens=request.max_tokens,
                 )
             )
@@ -144,6 +147,7 @@ class TimeSeriesAnomalyService:
                 "requestId": request.request_id,
                 "errorCode": exc.code,
                 "errorStage": exc.stage,
+                "error": str(exc)[:300],
                 "modelRequired": True,
             }
         except Exception as exc:

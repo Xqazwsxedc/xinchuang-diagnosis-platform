@@ -67,6 +67,7 @@ public class SeededSqlCaptureProvider implements SqlCaptureProvider {
             capture.setExecCount(sample.getExecCount());
             capture.setExplainJson(sample.getExplainJson());
             capture.setSchemaContextJson(sample.getSchemaContextJson());
+            capture.setOptimizationContextJson(sample.getOptimizationContextJson());
             capture.setCollectionStatus("CAPTURED");
             capture.setCollectedAt(LocalDateTime.now());
             captureMapper.insert(capture);

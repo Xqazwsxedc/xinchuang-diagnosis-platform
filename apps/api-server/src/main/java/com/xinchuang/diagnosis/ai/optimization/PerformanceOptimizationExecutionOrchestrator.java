@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -51,37 +53,45 @@ public class PerformanceOptimizationExecutionOrchestrator {
         if (context == null) return;
         try {
             List<OptimizationSqlCaptureRecord> captures = captureProvider.capture(context.task(), context.execution());
-            int reports = 0;
             for (OptimizationSqlCaptureRecord capture : captures) {
                 if (!"CAPTURED".equals(capture.getCollectionStatus())) continue;
                 if (reportMapper.selectOne(new LambdaQueryWrapper<OptimizationReport>()
                     .eq(OptimizationReport::getExecutionId, executionId)
                     .eq(OptimizationReport::getCaptureRecordId, capture.getId())) != null) continue;
-                reports += diagnoseAndPersist(context, capture);
+                diagnoseAndPersist(context, capture);
             }
-            stateService.complete(executionId, reports);
+            stateService.complete(executionId);
         } catch (RuntimeException ex) {
             LOGGER.error("Performance optimization execution {} failed", executionId, ex);
             stateService.fail(executionId, ex.getMessage());
         }
     }
 
-    private int diagnoseAndPersist(PerformanceOptimizationExecutionStateService.ExecutionContext context,
+    private void diagnoseAndPersist(PerformanceOptimizationExecutionStateService.ExecutionContext context,
                                    OptimizationSqlCaptureRecord capture) {
         MysqlExplainParser.MysqlExplainSummary plan = explainParser.parse(capture.getExplainJson());
         List<OptimizationEvidence> evidence = ruleEngine.diagnose(capture, plan);
         List<Map<String, Object>> evidenceMaps = evidence.stream().map(OptimizationEvidence::toMap).toList();
-        String evidenceJson = writeJson(evidenceMaps);
+        Map<String, Object> optimizationContext = readJsonMap(capture.getOptimizationContextJson());
+        optimizationContext.put("slowSqlMetrics", slowSqlMetrics(capture));
+        Map<String, Object> evidencePayload = new LinkedHashMap<>();
+        evidencePayload.put("initialConditions", optimizationContext);
+        evidencePayload.put("ruleEvidence", evidenceMaps);
+        String evidenceJson = writeJson(evidencePayload);
         SqlOptimizationModelResponse model = null;
         String modelStatus = "SKIPPED";
+        String modelFailureMessage = null;
         try {
             model = modelClient.generate(new SqlOptimizationModelRequest(
                 "sql-optimization-1.0", "opt-" + context.execution().getId() + "-" + capture.getId(),
-                "Qwen/Qwen2.5-Coder-3B-Instruct", "mysql", schemaDdl(capture.getSchemaContextJson()), List.of(),
-                capture.getSqlText(), capture.getExplainJson(), evidenceMaps, List.of("只读 SQL；不得执行任何变更"), 768));
-            modelStatus = "SUCCESS";
+                "Qwen/Qwen2.5-Coder-3B-Instruct", "mysql", schemaDdl(capture.getSchemaContextJson()),
+                schemaIndexes(schemaDdl(capture.getSchemaContextJson())), capture.getSqlText(), capture.getExplainJson(),
+                evidenceMaps, List.of("只读 SQL；不得执行任何变更；不得自动执行索引或 SQL"),
+                optimizationContext, 768));
+            modelStatus = "SUCCESS_NO_CHANGE".equals(model.modelStatus()) ? "SUCCESS_NO_CHANGE" : "SUCCESS";
         } catch (BusinessException ex) {
-            modelStatus = "FAILED";
+            modelFailureMessage = ex.getMessage();
+            modelStatus = isCandidateRejected(modelFailureMessage) ? "FALLBACK_VALIDATION" : "FAILED";
             LOGGER.info("Qwen unavailable for capture {}: {}", capture.getId(), ex.getMessage());
         }
         OptimizationReport report = new OptimizationReport();
@@ -99,13 +109,24 @@ public class PerformanceOptimizationExecutionOrchestrator {
         report.setSqlFingerprint(capture.getSqlFingerprint());
         report.setExecutionPlanJson(capture.getExplainJson());
         report.setSlowSqlMetricsJson(writeJson(slowSqlMetrics(capture)));
-        report.setOptimizationContent(model == null ? "规则诊断已完成，Qwen模型当前不可用；请依据规则证据人工确认。" : model.summary() + "。" + model.reasoning());
+        report.setOptimizationContent(model != null ? model.summary() + "。" + model.reasoning()
+            : "FALLBACK_VALIDATION".equals(modelStatus)
+                ? "Qwen 已完成推理，但候选 SQL 未通过安全或语义校验；系统保留规则诊断。原因：" + modelFailureMessage
+                : "Qwen 模型服务不可用，系统已降级为规则诊断。原因：" + modelFailureMessage);
         report.setConfidence(model == null ? BigDecimal.valueOf(evidence.isEmpty() ? 45 : 72) : BigDecimal.valueOf(model.confidence() * 100));
         report.setProcessStatus("PENDING");
         report.setExecuteResult("本建议未在目标数据库执行，仅基于采集样本和执行计划生成。");
         report.setBeforeMetricsJson(report.getSlowSqlMetricsJson());
         report.setCaptureRecordId(capture.getId());
         report.setDiagnosisCode(evidence.isEmpty() ? "NO_RULE_HIT" : evidence.stream().map(OptimizationEvidence::diagnosisCode).collect(Collectors.joining(",")));
+        if (model != null) {
+            Map<String, Object> modelAction = new LinkedHashMap<>();
+            modelAction.put("optimizationType", model.optimizationType());
+            modelAction.put("requiredParams", model.requiredParams());
+            modelAction.put("indexSuggestion", model.indexSuggestion());
+            evidencePayload.put("modelAction", modelAction);
+            evidenceJson = writeJson(evidencePayload);
+        }
         report.setEvidenceJson(evidenceJson);
         report.setCandidateSql(model == null ? null : model.candidateSql());
         report.setIndexSuggestion(model == null ? null : model.indexSuggestion());
@@ -114,8 +135,39 @@ public class PerformanceOptimizationExecutionOrchestrator {
         report.setModelStatus(modelStatus);
         report.setModelOutputJson(model == null ? null : model.rawOutput());
         report.setVerificationStatus("NOT_RUN");
-        reportMapper.insert(report);
-        return 1;
+        stateService.saveReport(report);
+    }
+
+    private boolean isCandidateRejected(String message) {
+        if (message == null) return false;
+        return message.contains("未返回通过校验的只读 SQL")
+            || message.contains("模型返回空结果")
+            || message.contains("候选SQL包含危险语句")
+            || message.contains("未返回只读SQL")
+            || message.contains("候选未通过业务约束校验")
+            || message.contains("候选未通过安全校验")
+            || message.contains("候选未通过安全或语义校验");
+    }
+
+    private Map<String, Object> readJsonMap(String raw) {
+        try {
+            JsonNode node = objectMapper.readTree(raw == null ? "{}" : raw);
+            if (node != null && node.isObject()) {
+                return objectMapper.convertValue(node, Map.class);
+            }
+        } catch (Exception ignored) {
+            // Keep execution available; model receives an explicit empty context.
+        }
+        return new LinkedHashMap<>();
+    }
+
+    private List<String> schemaIndexes(String ddl) {
+        List<String> indexes = new ArrayList<>();
+        Matcher matcher = Pattern.compile("(?im)\\b(?:KEY|INDEX)\\s+[^,\\n\\r]+").matcher(ddl == null ? "" : ddl);
+        while (matcher.find()) {
+            indexes.add(matcher.group().trim());
+        }
+        return indexes;
     }
 
     private String schemaDdl(String raw) {

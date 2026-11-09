@@ -571,13 +571,13 @@ CREATE TABLE IF NOT EXISTS opt_report (
   before_metrics_json TEXT NULL COMMENT '优化前指标JSON',
   after_metrics_json TEXT NULL COMMENT '优化后指标JSON',
   capture_record_id BIGINT NULL COMMENT 'SQL采集快照ID',
-  diagnosis_code VARCHAR(64) NULL COMMENT '规则诊断编码',
+  diagnosis_code VARCHAR(512) NULL COMMENT '规则诊断编码',
   evidence_json TEXT NULL COMMENT '规则证据JSON',
   candidate_sql TEXT NULL COMMENT '模型候选SQL',
   index_suggestion TEXT NULL COMMENT '索引建议',
   model_name_snapshot VARCHAR(150) NULL COMMENT '模型名称快照',
   model_version_snapshot VARCHAR(100) NULL COMMENT '模型版本快照',
-  model_status VARCHAR(32) NULL COMMENT '模型状态：SUCCESS/SKIPPED/FAILED',
+  model_status VARCHAR(32) NULL COMMENT '模型状态：SUCCESS/SUCCESS_NO_CHANGE/FALLBACK_VALIDATION/SKIPPED/FAILED',
   model_output_json TEXT NULL COMMENT '模型原始输出JSON',
   verification_status VARCHAR(32) NOT NULL DEFAULT 'NOT_RUN' COMMENT '验证状态',
   handled_by BIGINT NULL COMMENT '处理人ID',
@@ -610,6 +610,7 @@ CREATE TABLE IF NOT EXISTS opt_sql_sample (
   exec_count BIGINT NULL,
   explain_json TEXT NULL,
   schema_context_json TEXT NULL,
+  optimization_context_json TEXT NULL COMMENT 'SQL优化业务初始条件JSON',
   source_type VARCHAR(32) NOT NULL DEFAULT 'SEEDED',
   sample_window_start DATETIME NULL,
   sample_window_end DATETIME NULL,
@@ -641,6 +642,7 @@ CREATE TABLE IF NOT EXISTS opt_sql_capture_record (
   exec_count BIGINT NULL,
   explain_json TEXT NULL,
   schema_context_json TEXT NULL,
+  optimization_context_json TEXT NULL COMMENT 'SQL优化业务初始条件快照JSON',
   collection_status VARCHAR(32) NOT NULL DEFAULT 'CAPTURED' COMMENT 'CAPTURED/FAILED',
   collected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   error_message VARCHAR(500) NULL,
@@ -711,3 +713,27 @@ CREATE TABLE IF NOT EXISTS result_knowledge_ref (
   KEY idx_result_knowledge_knowledge (knowledge_id),
   KEY idx_result_knowledge_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='AI结果知识引用关系';
+
+-- Spring Boot executes data.sql immediately after schema.sql and before ApplicationRunner.
+-- Keep these migrations here so existing databases can load the seeded SQL context safely.
+SET @opt_sample_context_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = DATABASE() AND table_name = 'opt_sql_sample'
+     AND column_name = 'optimization_context_json') = 0,
+  'ALTER TABLE opt_sql_sample ADD COLUMN optimization_context_json TEXT NULL COMMENT ''SQL优化业务初始条件JSON''',
+  'SELECT 1'
+);
+PREPARE opt_sample_context_stmt FROM @opt_sample_context_sql;
+EXECUTE opt_sample_context_stmt;
+DEALLOCATE PREPARE opt_sample_context_stmt;
+
+SET @opt_capture_context_sql = IF(
+  (SELECT COUNT(*) FROM information_schema.columns
+   WHERE table_schema = DATABASE() AND table_name = 'opt_sql_capture_record'
+     AND column_name = 'optimization_context_json') = 0,
+  'ALTER TABLE opt_sql_capture_record ADD COLUMN optimization_context_json TEXT NULL COMMENT ''SQL优化业务初始条件快照JSON''',
+  'SELECT 1'
+);
+PREPARE opt_capture_context_stmt FROM @opt_capture_context_sql;
+EXECUTE opt_capture_context_stmt;
+DEALLOCATE PREPARE opt_capture_context_stmt;

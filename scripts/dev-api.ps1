@@ -6,7 +6,12 @@ $mvn = Get-MavenCommand
 
 if ([string]::IsNullOrWhiteSpace($env:JWT_SECRET)) {
   $bytes = [byte[]]::new(32)
-  [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+  $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+  try {
+    $random.GetBytes($bytes)
+  } finally {
+    $random.Dispose()
+  }
   $env:JWT_SECRET = [Convert]::ToBase64String($bytes)
   Write-Host "[dev-api] Generated a temporary JWT_SECRET for this development process."
 }

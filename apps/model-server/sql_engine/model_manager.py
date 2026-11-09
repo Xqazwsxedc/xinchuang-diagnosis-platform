@@ -61,8 +61,9 @@ class LazyModelManager:
                 for candidate_index in range(candidate_count):
                     generation_kwargs = {
                         "max_new_tokens": max_tokens,
+                        "min_new_tokens": min(4, max_tokens),
                         "do_sample": candidate_index > 0,
-                        "repetition_penalty": 1.05,
+                        "repetition_penalty": 1.0,
                     }
                     if candidate_index > 0:
                         generation_kwargs.update(temperature=0.7, top_p=0.9)
@@ -101,12 +102,21 @@ class LazyModelManager:
 
         model_name = self.MODEL_NAMES[task]
         self._tokenizer = AutoTokenizer.from_pretrained(model_name)
-        kwargs = {"device_map": "auto" if torch.cuda.is_available() else "cpu"}
+        kwargs = {
+            "device_map": "auto" if torch.cuda.is_available() else "cpu",
+            "attn_implementation": "eager",
+        }
         if torch.cuda.is_available():
             try:
                 import bitsandbytes  # noqa: F401
                 from transformers import BitsAndBytesConfig
-                kwargs["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.float16)
+                kwargs["quantization_config"] = BitsAndBytesConfig(
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=torch.float16,
+                )
+                kwargs["torch_dtype"] = torch.float16
             except (ImportError, RuntimeError):
                 kwargs["torch_dtype"] = torch.float16
         else:

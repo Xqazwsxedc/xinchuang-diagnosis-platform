@@ -6,6 +6,9 @@ from service import TimeSeriesAnomalyService, TimeSeriesRequest, SqlOptimization
 
 
 class ServiceContractTests(unittest.TestCase):
+    def test_sql_inference_timeout_allows_slow_local_model_requests(self):
+        self.assertEqual(300, TimeSeriesAnomalyService.config["traffic"]["timeout"])
+
     def test_existing_predict_contract_is_unchanged(self):
         response = TimeSeriesAnomalyService().predict(TimeSeriesRequest(
             requestId="predict-1",

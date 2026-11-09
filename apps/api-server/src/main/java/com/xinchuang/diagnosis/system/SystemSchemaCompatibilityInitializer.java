@@ -12,6 +12,7 @@ import java.util.List;
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
+    private static final int DIAGNOSIS_CODE_MAX_LENGTH = 512;
     private static final List<SchemaChange> SCHEMA_CHANGES = List.of(
         new SchemaChange(
             "sys_user",
@@ -51,6 +52,9 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
         new SchemaChange("opt_report", "model_status", "ALTER TABLE opt_report ADD COLUMN model_status VARCHAR(32) NULL COMMENT '模型状态'"),
         new SchemaChange("opt_report", "model_output_json", "ALTER TABLE opt_report ADD COLUMN model_output_json TEXT NULL COMMENT '模型原始输出JSON'"),
         new SchemaChange("opt_report", "verification_status", "ALTER TABLE opt_report ADD COLUMN verification_status VARCHAR(32) NOT NULL DEFAULT 'NOT_RUN' COMMENT '验证状态'")
+,
+        new SchemaChange("opt_sql_sample", "optimization_context_json", "ALTER TABLE opt_sql_sample ADD COLUMN optimization_context_json TEXT NULL COMMENT 'SQL优化业务初始条件JSON'"),
+        new SchemaChange("opt_sql_capture_record", "optimization_context_json", "ALTER TABLE opt_sql_capture_record ADD COLUMN optimization_context_json TEXT NULL COMMENT 'SQL优化业务初始条件快照JSON'")
     );
 
     private final JdbcTemplate jdbcTemplate;
@@ -62,6 +66,7 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         SCHEMA_CHANGES.forEach(this::addColumnIfMissing);
+        widenDiagnosisCodeColumnIfNeeded();
     }
 
     private void addColumnIfMissing(SchemaChange change) {
@@ -75,6 +80,18 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
             return;
         }
         jdbcTemplate.execute(change.alterStatement());
+    }
+
+    private void widenDiagnosisCodeColumnIfNeeded() {
+        Integer length = jdbcTemplate.queryForObject(
+            "SELECT CHARACTER_MAXIMUM_LENGTH FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?",
+            Integer.class,
+            "opt_report",
+            "diagnosis_code"
+        );
+        if (length != null && length < DIAGNOSIS_CODE_MAX_LENGTH) {
+            jdbcTemplate.execute("ALTER TABLE opt_report MODIFY COLUMN diagnosis_code VARCHAR(512) NULL COMMENT '规则诊断编码'");
+        }
     }
 
     private record SchemaChange(String tableName, String columnName, String alterStatement) {

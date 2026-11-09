@@ -32,9 +32,14 @@ public class QwenOptimizationModelClient implements OptimizationModelClient {
     public SqlOptimizationModelResponse generate(SqlOptimizationModelRequest request) {
         if (!properties.isEnabled()) throw new BusinessException(503, "Qwen SQL 优化模型未启用");
         try {
-            JsonNode response = client.post().uri("/api/v1/sql/optimize").body(request).retrieve().body(JsonNode.class);
+            JsonNode response = client.post().uri("/api/v1/sql/optimize")
+                .body(Map.of("request", request))
+                .retrieve().body(JsonNode.class);
             if (response == null) throw new BusinessException(503, "Qwen模型返回为空");
-            if (response.has("errorCode")) throw new BusinessException(503, "Qwen模型调用失败：" + response.path("errorCode").asText());
+            if (response.has("errorCode")) {
+                String detail = response.path("error").asText(response.path("errorCode").asText());
+                throw new BusinessException(503, "Qwen模型调用失败：" + detail);
+            }
             if (!request.requestId().equals(response.path("requestId").asText())) throw new BusinessException(503, "Qwen响应与请求ID不一致");
             if (!"sql-optimization-1.0".equals(response.path("contractVersion").asText())) throw new BusinessException(503, "Qwen响应契约版本不匹配");
             String candidate = response.path("candidateSql").asText("").trim();
@@ -44,6 +49,7 @@ public class QwenOptimizationModelClient implements OptimizationModelClient {
                 response.path("modelVersion").asText(), response.path("summary").asText(), response.path("optimizationType").asText(),
                 candidate, response.path("indexSuggestion").asText(""), response.path("risk").asText("MEDIUM"),
                 response.path("reasoning").asText(""), response.path("confidence").asDouble(0), objectMapper.convertValue(response.path("validation"), Map.class),
+                response.path("requiredParams").isArray() ? objectMapper.convertValue(response.path("requiredParams"), List.class) : List.of(),
                 response.path("modelStatus").asText("SUCCESS"), response.toString());
         } catch (BusinessException ex) {
             throw ex;
