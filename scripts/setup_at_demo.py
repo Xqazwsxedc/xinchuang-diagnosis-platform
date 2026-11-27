@@ -16,7 +16,8 @@ import pymysql
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / "deploy" / "windows" / ".env"
 FIXTURE = ROOT / "apps" / "model-server" / "demo" / "at_smd_1000.csv.gz"
-AT_SCHEMA = "AT数据库"
+AT_SCHEMA = "分布式数据库"
+AT_TABLE = f"`{AT_SCHEMA}`.`at_timeseries_sample`"
 RESOURCE_ID = 1900000000000009001
 MODEL_ID = 1900000000000009002
 TASK_ID = 1900000000000009003
@@ -53,10 +54,29 @@ def fixture_rows() -> list[tuple]:
                          int(record["original_label"]), *features))
     if len(rows) != 1000 or [row[0] for row in rows] != list(range(1000)):
         raise RuntimeError("AT fixture must contain exactly 1000 ordered samples")
+    if [row[1] for row in rows] != list(range(15649, 16649)) or any(row[2] not in (0, 1) for row in rows):
+        raise RuntimeError("AT fixture source positions or original labels are invalid")
     return rows
 
 
+def require_matching_rows(actual: list[tuple], expected: list[tuple], complete: bool = False) -> None:
+    """Reject conflicting existing data without replacing it."""
+    by_index = {row[0]: row for row in expected}
+    for row in actual:
+        reference = by_index.get(row[0])
+        if reference is None or row[:3] != reference[:3] or not all(
+            value is not None and math.isfinite(float(value))
+            and math.isclose(float(value), target, rel_tol=1e-8, abs_tol=1e-9)
+            for value, target in zip(row[3:], reference[3:])
+        ) or len(row) != len(reference):
+            raise RuntimeError(f"AT sample conflict at sample_index={row[0]}; existing data was not replaced")
+    if complete and (len(actual) != 1000 or {row[0] for row in actual} != set(range(1000))):
+        raise RuntimeError("AT database must contain exactly 1000 matching samples")
+
+
 def provision() -> None:
+    from verify_at_assets import verify_assets
+    verify_assets()
     config = settings()
     rows = fixture_rows()
     connection = pymysql.connect(
@@ -70,34 +90,46 @@ def provision() -> None:
     )
     try:
         with connection.cursor() as cursor:
-            cursor.execute("CREATE DATABASE IF NOT EXISTS `AT数据库` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+            cursor.execute(f"CREATE DATABASE IF NOT EXISTS `{AT_SCHEMA}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
             feature_ddl = ", ".join(f"`{name}` DOUBLE NOT NULL" for name in FEATURES)
             cursor.execute(
-                "CREATE TABLE IF NOT EXISTS `AT数据库`.`at_timeseries_sample` ("
+                f"CREATE TABLE IF NOT EXISTS {AT_TABLE} ("
                 "sample_index INT PRIMARY KEY, source_index INT NOT NULL UNIQUE, "
                 "original_label TINYINT NOT NULL, " + feature_ddl + ") ENGINE=InnoDB"
             )
             columns = ["sample_index", "source_index", "original_label", *FEATURES]
             placeholders = ", ".join(["%s"] * len(columns))
-            insert_sql = ("INSERT IGNORE INTO `AT数据库`.`at_timeseries_sample` ("
+            select_sql = "SELECT " + ", ".join(f"`{name}`" for name in columns) + f" FROM {AT_TABLE} ORDER BY sample_index"
+            cursor.execute(select_sql + " FOR UPDATE")
+            existing_rows = list(cursor.fetchall())
+            require_matching_rows(existing_rows, rows)
+            existing_indices = {row[0] for row in existing_rows}
+            missing_rows = [row for row in rows if row[0] not in existing_indices]
+            insert_sql = (f"INSERT INTO {AT_TABLE} ("
                           + ", ".join(f"`{name}`" for name in columns) + ") VALUES (" + placeholders + ")")
-            for offset in range(0, len(rows), 100):
-                cursor.executemany(insert_sql, rows[offset:offset + 100])
-            cursor.execute("SELECT COUNT(*), MIN(sample_index), MAX(sample_index) FROM `AT数据库`.`at_timeseries_sample`")
-            count, minimum, maximum = cursor.fetchone()
-            if (count, minimum, maximum) != (1000, 0, 999):
-                raise RuntimeError("AT database contains an unexpected sample set; no rows were replaced")
+            for offset in range(0, len(missing_rows), 100):
+                cursor.executemany(insert_sql, missing_rows[offset:offset + 100])
+            cursor.execute(select_sql)
+            require_matching_rows(list(cursor.fetchall()), rows, complete=True)
 
             cursor.execute(
                 "INSERT IGNORE INTO ai_model (id,model_code,model_name,model_type,model_version,provider,description,status,created_at,updated_at,deleted) "
                 "VALUES (%s,%s,%s,'FAULT_PREDICTION',%s,%s,%s,'ENABLED',NOW(),NOW(),0)",
                 (MODEL_ID, MODEL_CODE, "Anomaly Transformer（SMD 38维演示）",
                  "anomaly-transformer-smd-1.0.0", "THUML / 本地演示",
-                 "使用AT数据库的SMD测试样本进行38维异常检测；结果不是实时故障预测。"),
+                 "多变量时序异常检测"),
             )
             cursor.execute("SELECT model_code,status FROM ai_model WHERE id=%s AND deleted=0", (MODEL_ID,))
             if cursor.fetchone() != (MODEL_CODE, "ENABLED"):
                 raise RuntimeError("AT model ID is occupied or model is disabled")
+            cursor.execute("UPDATE ai_model SET description=%s,updated_at=NOW() WHERE id=%s AND description<>%s",
+                           ("多变量时序异常检测", MODEL_ID, "多变量时序异常检测"))
+
+            # Only migrate the resource already linked to our known demo task.
+            cursor.execute("SELECT task_code,model_id,target_id FROM ai_task WHERE id=%s AND deleted=0", (TASK_ID,))
+            previous_task = cursor.fetchone()
+            if previous_task is not None and previous_task != (TASK_CODE, MODEL_ID, RESOURCE_ID):
+                raise RuntimeError("AT demo task ID is occupied")
 
             cursor.execute(
                 "INSERT IGNORE INTO ledger_db_resource "
@@ -106,21 +138,29 @@ def provision() -> None:
                 (RESOURCE_ID, AT_SCHEMA, "本地演示", "SMD演示数据源；AT任务直接读取样本库，不使用Prometheus"),
             )
             cursor.execute("SELECT name FROM ledger_db_resource WHERE id=%s AND deleted=0", (RESOURCE_ID,))
-            if cursor.fetchone() != (AT_SCHEMA,):
-                raise RuntimeError("AT resource ID is occupied")
+            resource = cursor.fetchone()
+            if resource is None or (resource[0] != AT_SCHEMA and previous_task is None):
+                raise RuntimeError("AT resource ID is occupied; no unrelated resource was renamed")
+            cursor.execute("UPDATE ledger_db_resource SET name=%s,updated_at=NOW() WHERE id=%s AND name<>%s",
+                           (AT_SCHEMA, RESOURCE_ID, AT_SCHEMA))
 
             cursor.execute(
                 "INSERT IGNORE INTO ai_task "
                 "(id,task_code,task_name,task_type,model_id,model_name_snapshot,target_type,target_id,target_name_snapshot,"
                 "metric_codes,param_json,schedule_rule,status,execution_count,result_count,created_at,updated_at,deleted) "
                 "VALUES (%s,%s,%s,'FAULT_PREDICTION',%s,%s,'DB_RESOURCE',%s,%s,%s,%s,'[]','ENABLED',0,0,NOW(),NOW(),0)",
-                (TASK_ID, TASK_CODE, "AT数据库 38维异常检测演示", MODEL_ID,
+                (TASK_ID, TASK_CODE, "分布式数据库 38维异常检测演示", MODEL_ID,
                  "Anomaly Transformer（SMD 38维演示）", RESOURCE_ID, AT_SCHEMA,
                  "AT_38D", '{"demo":true,"dataset":"SMD","contractVersion":"1.0"}'),
             )
             cursor.execute("SELECT task_code,model_id,target_id FROM ai_task WHERE id=%s AND deleted=0", (TASK_ID,))
             if cursor.fetchone() != (TASK_CODE, MODEL_ID, RESOURCE_ID):
                 raise RuntimeError("AT demo task ID is occupied")
+            cursor.execute(
+                "UPDATE ai_task SET task_name=%s,target_name_snapshot=%s,updated_at=NOW() "
+                "WHERE id=%s AND (task_name<>%s OR target_name_snapshot<>%s)",
+                ("分布式数据库 38维异常检测演示", AT_SCHEMA, TASK_ID, "分布式数据库 38维异常检测演示", AT_SCHEMA),
+            )
         connection.commit()
         print("AT database ready: 1000 rows x 38 features; model, resource and task registered")
     except Exception:

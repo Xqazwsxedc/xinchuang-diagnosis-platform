@@ -27,7 +27,7 @@ public class AtDemoFaultPredictionInputProvider {
         if (!"DB_RESOURCE".equals(task.getTargetType()) || task.getTargetId() == null
                 || task.getTargetId() != AtDemoConstants.RESOURCE_ID
                 || !AtDemoConstants.METRIC_CODE.equals(task.getMetricCodes())) {
-            throw new BusinessException("AT模型仅支持AT数据库的固定38维演示数据");
+            throw new BusinessException("AT模型仅支持指定的分布式数据库演示资源和AT_38D指标");
         }
         if (execution.getInputStartTime() == null || execution.getInputEndTime() == null) {
             throw new BusinessException("AT执行记录缺少演示时间轴");
@@ -36,7 +36,7 @@ public class AtDemoFaultPredictionInputProvider {
         for (int feature = 1; feature <= AtDemoConstants.FEATURE_COUNT; feature++) {
             query.append(String.format(", f%02d", feature));
         }
-        query.append(" FROM `AT数据库`.`at_timeseries_sample` ORDER BY sample_index");
+        query.append(" FROM `分布式数据库`.`at_timeseries_sample` ORDER BY sample_index LIMIT 1001");
         List<Map<String, Object>> rows;
         try {
             rows = jdbcTemplate.queryForList(query.toString());

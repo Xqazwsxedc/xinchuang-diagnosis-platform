@@ -10,6 +10,7 @@ Environment variables:
 """
 
 import os
+import math
 from pathlib import Path
 
 import bentoml
@@ -24,15 +25,21 @@ class TimeSeriesRequest(BaseModel):
     contractVersion: str = "1.0"
     requestId: str = Field(min_length=1)
     modelCode: str = "anomaly-transformer-smd"
-    timestamps: list[int] = Field(min_length=3, max_length=20_000)
+    timestamps: list[int] = Field(min_length=1000, max_length=1000)
     features: dict[str, list[float]] = Field(min_length=1, max_length=64)
     threshold: float = Field(default=1.5, gt=0)
 
     @model_validator(mode="after")
     def validate_feature_lengths(self):
+        if self.contractVersion != "1.0":
+            raise ValueError("unsupported contractVersion")
         expected = len(self.timestamps)
         if any(len(values) != expected for values in self.features.values()):
             raise ValueError("each feature must contain one value per timestamp")
+        if any(not math.isfinite(value) for values in self.features.values() for value in values):
+            raise ValueError("features must be finite")
+        if any(right <= left for left, right in zip(self.timestamps, self.timestamps[1:])):
+            raise ValueError("timestamps must be strictly increasing")
         return self
 
 
@@ -72,6 +79,8 @@ class AnomalyTransformerAnomalyService:
             )
         )
         self.anomaly_ratio = float(os.environ.get("AT_ANOMALY_RATIO", "0.005"))
+        if not math.isfinite(self.anomaly_ratio) or not 0 < self.anomaly_ratio < 1:
+            raise ValueError("AT_ANOMALY_RATIO must be between 0 and 1")
         self.scorer = AnomalyTransformerScorer(checkpoint, scaler)
 
     @bentoml.api
@@ -83,13 +92,10 @@ class AnomalyTransformerAnomalyService:
             raise InvalidArgument("Anomaly Transformer requires f01 through f38")
         matrix = np.column_stack([request.features[key] for key in keys])
         scores = self.scorer.detect(matrix)
-        if not np.isfinite(scores).all():
+        if np.shape(scores) != (len(request.timestamps),) or not np.isfinite(scores).all():
             raise InvalidArgument("Anomaly Transformer returned non-finite scores")
 
-        if self.anomaly_ratio <= 0.0 or self.anomaly_ratio >= 1.0:
-            cutoff = float(request.threshold)
-        else:
-            cutoff = float(np.percentile(scores, (1.0 - self.anomaly_ratio) * 100.0))
+        cutoff = float(np.percentile(scores, (1.0 - self.anomaly_ratio) * 100.0))
 
         anomalies: list[AnomalyPoint] = []
         for index, timestamp in enumerate(request.timestamps):
@@ -100,7 +106,7 @@ class AnomalyTransformerAnomalyService:
                         index=index,
                         timestamp=timestamp,
                         value=float(matrix[index, 0]),
-                        score=round(float(scores[index]), 6),
+                        score=float(scores[index]),
                     )
                 )
 
@@ -112,6 +118,6 @@ class AnomalyTransformerAnomalyService:
             modelVersion="anomaly-transformer-smd-1.0.0",
             pointCount=len(request.timestamps),
             anomalies=anomalies,
-            scores=[round(float(score), 6) for score in scores],
-            scoreThreshold=round(cutoff, 6),
+            scores=[float(score) for score in scores],
+            scoreThreshold=cutoff,
         )

@@ -1,5 +1,7 @@
 # AI Project Manager Compact
 
+- 2026-11-27 AT 当前范围：物理库/平台资源“分布式数据库”，复用模型和任务，仅手动 `AT_38D`；输入库只存样本，平台每次成功一份完整报告。普通控件置灰无说明，模拟时间、风险未评估、置信度文字说明。真实推理已接入，早期“仅数据壳”是历史范围。本轮五个角色均受影响并已同步；后端136/Python33/UI逻辑3与真实后台链路通过，登录态/视觉用户稍后验收。详见 `docs/testing/at-demo-verification-2026-11-27.md`。
+
 - 2026-08-21 技术交流材料新增两张可导入 Figma 的 SVG：`docs/diagrams/ai-fault-prediction-flow-figma.svg` 说明故障预测闭环，`docs/diagrams/ai-api-layered-flow-figma.svg` 说明 API 分层链路；新增 `docs/tech-sharing/AI故障预测调用流程与API服务技术交流.md`，提供调用流程、模块划分、API 契约、真实代码示例与后续引擎适配建议。交流表述必须区分平台已实现的任务/执行/结果/处置闭环与尚未接入的真实模型推理、调度和引擎 HTTP 回调。
 
 职责：维护项目范围、需求上下文、模块边界、验收清单和跨角色交接。

@@ -114,6 +114,8 @@ export interface TaskExecRecordItem {
   triggerType: string
   startTime?: string
   endTime?: string
+  inputStartTime?: string
+  inputEndTime?: string
   resultCount?: number
   errorMessage?: string
 }

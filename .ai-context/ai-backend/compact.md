@@ -1,5 +1,7 @@
 # AI Backend Compact
 
+- 2026-11-27 AT：`分布式数据库.at_timeseries_sample` 按序读取恰好1000×38，不读标签；`AT_38D` 和指定资源/手动触发双重校验，3001 AT 与3000 Z-Score按模型路由。响应完整分数/阈值/异常集合一致性校验，行锁保护终态，一次成功一份完整报告（含零异常），十分钟超时失败，失败无报告；风险UNASSESSED、数值置信度null。辅助DDL在 `scripts/setup_at_demo.py`，主库schema未新增。136项 Maven verify通过、真实worker成功；登录态未验收。证据见 `docs/testing/at-demo-verification-2026-11-27.md`。
+
 职责：维护 Spring Boot API、数据库实体、权限拦截、服务逻辑、审计日志和参数校验。
 
 当前后端路径：`apps/api-server/`。

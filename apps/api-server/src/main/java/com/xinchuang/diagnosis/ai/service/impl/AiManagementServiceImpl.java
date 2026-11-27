@@ -384,6 +384,13 @@ public class AiManagementServiceImpl implements AiManagementService {
     @Override
     public TaskExecRecord executeTask(Long id, TaskExecuteRequest request) {
         AiTask task = taskDetail(id);
+        AiModel model = task.getModelId() == null ? null : aiModelMapper.selectById(task.getModelId());
+        if (model != null && AtDemoConstants.MODEL_CODE.equals(model.getModelCode())) {
+            validateFaultTaskConfiguration(task, model);
+            if (request == null || !"MANUAL".equals(request.getTriggerType())) {
+                throw new BusinessException("AT演示任务仅支持手动执行");
+            }
+        }
         TaskExecRecord record = new TaskExecRecord();
         record.setTaskId(id);
         record.setTaskType(task.getTaskType());
@@ -831,12 +838,12 @@ public class AiManagementServiceImpl implements AiManagementService {
                     || request.getTargetId() != AtDemoConstants.RESOURCE_ID
                     || !AtDemoConstants.METRIC_CODE.equals(request.getMetricCodes())
                     || !"[]".equals(request.getScheduleRule())) {
-                throw new BusinessException("AT任务只能使用AT数据库、固定38维数据和手动执行");
+                throw new BusinessException("AT任务只能使用指定的分布式数据库演示资源、AT_38D指标和手动执行");
             }
             return;
         }
         if (request.getTargetId() != null && request.getTargetId() == AtDemoConstants.RESOURCE_ID) {
-            throw new BusinessException("AT数据库只能选择AT模型");
+            throw new BusinessException("该演示资源只能选择AT模型");
         }
         if (!StringUtils.hasText(request.getMetricCodes())) {
             throw new BusinessException("请至少选择一个预测指标");

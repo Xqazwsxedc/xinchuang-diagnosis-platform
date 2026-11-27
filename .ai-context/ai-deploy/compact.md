@@ -1,5 +1,7 @@
 # AI Deploy Compact
 
+- 2026-11-27 AT：输入库/资源“分布式数据库”，`setup_at_demo.py`只补缺失、冲突失败，旧库/历史保留。项目交付检查点/scaler/小样本/许可与SHA清单，完整测试集忽略；`verify_at_assets.py`离线校验。3001 AT独立于3000 Z-Score/SQL；AT/BentoML环境变量已加入模板与导入白名单。先Maven verify构建Jar，再 `restart-at-demo.ps1` 重启8080/3001、保留3000和前端；已实际重启且四端健康。日志 `.runtime-logs/`。运行见 `apps/model-server/AT_DEMO.md`，验证和待用户登录验收见 `docs/testing/at-demo-verification-2026-11-27.md`。
+
 职责：维护启动、构建、部署、环境变量和脚本说明。
 
 当前已完成 Windows 本机初步部署：Nginx 承载 Vue 静态文件并将 `/api` 反向代理至隔离的 Spring Boot 端口，后端连接本机 MySQL。该能力用于个人电脑演示与验收，不等同于生产高可用部署。

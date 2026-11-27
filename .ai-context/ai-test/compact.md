@@ -1,5 +1,7 @@
 # AI Test Compact
 
+- 2026-11-27 AT：Maven verify 136项、Python33项、Vue实际setup与虚拟时钟3项、前端类型/生产构建通过。真实MySQL→Spring worker→AT3001→平台报告SUCCESS，1000分数/1报告，样本未变，初始化幂等；3000兼容冒烟通过。后台验收脚本不替代登录态API；旧凭据失败，用户选择稍后自行登录，浏览器URL判定工具限制未绕过。三角色/视觉及Sonar本轮未完成。完整记录 `docs/testing/at-demo-verification-2026-11-27.md`，不要用5个检测点宣称准确率。
+
 职责：维护验收清单、接口冒烟测试、权限测试和回归风险清单。
 
 必须先读：

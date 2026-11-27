@@ -13,6 +13,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.xinchuang.diagnosis.ai.dto.FaultTaskExecutionUpdateRequest;
 import com.xinchuang.diagnosis.ai.dto.FaultTaskSaveRequest;
 import com.xinchuang.diagnosis.ai.entity.AiTask;
+import com.xinchuang.diagnosis.ai.entity.AiModel;
+import com.xinchuang.diagnosis.ai.engine.AtDemoConstants;
+import com.xinchuang.diagnosis.ai.dto.TaskExecuteRequest;
 import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionMetricRegistry;
 import com.xinchuang.diagnosis.ai.mapper.FaultReportMapper;
@@ -110,6 +113,32 @@ class FaultPredictionTaskServiceImplTest {
     }
 
     private AiTask task(String type) { AiTask task = new AiTask(); task.setId(1L); task.setTaskType(type); return task; }
+
+    @Test
+    void atSaveRejectsOrdinaryMetricsUnrelatedResourcesAndSchedules() {
+        var model = new AiModel(); model.setModelCode(AtDemoConstants.MODEL_CODE);
+        when(modelMapper.selectById(1L)).thenReturn(model);
+        var request = saveRequest();
+        request.setMetricCodes(List.of("AT_38D")); request.setSchedules(List.of());
+        assertThrows(BusinessException.class, () -> service.create(request));
+        request.setTargetId(AtDemoConstants.RESOURCE_ID); request.setMetricCodes(List.of("CPU"));
+        assertThrows(BusinessException.class, () -> service.create(request));
+        request.setMetricCodes(List.of("AT_38D")); request.setSchedules(saveRequest().getSchedules());
+        assertThrows(BusinessException.class, () -> service.create(request));
+        verify(aiManagementService, never()).createTask(any());
+    }
+
+    @Test
+    void atExecutionRejectsScheduledTriggersBeforeCreatingARecord() {
+        var model = new AiModel(); model.setModelCode(AtDemoConstants.MODEL_CODE);
+        when(modelMapper.selectById(1L)).thenReturn(model);
+        var task = task("FAULT_PREDICTION"); task.setModelId(1L); task.setTargetType("DB_RESOURCE");
+        task.setTargetId(AtDemoConstants.RESOURCE_ID); task.setMetricCodes("AT_38D");
+        when(aiManagementService.taskDetail(1L)).thenReturn(task);
+        var trigger = new TaskExecuteRequest(); trigger.setTriggerType("SCHEDULED");
+        assertThrows(BusinessException.class, () -> service.execute(1L, trigger));
+        verify(aiManagementService, never()).executeTask(any(), any());
+    }
     private FaultTaskExecutionUpdateRequest update(String status) { FaultTaskExecutionUpdateRequest request = new FaultTaskExecutionUpdateRequest(); request.setExecutionStatus(status); request.setStartTime(LocalDateTime.now()); return request; }
     private FaultTaskSaveRequest saveRequest() {
         FaultTaskSaveRequest request = new FaultTaskSaveRequest();

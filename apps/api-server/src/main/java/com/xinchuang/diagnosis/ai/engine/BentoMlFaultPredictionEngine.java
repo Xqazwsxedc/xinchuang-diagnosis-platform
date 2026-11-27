@@ -65,11 +65,8 @@ public class BentoMlFaultPredictionEngine implements FaultPredictionEngine {
                 // 点数和契约版本是最基本的响应完整性检查。
                 throw new BusinessException(503, "BentoML响应契约不匹配");
             }
-            if (AtDemoConstants.MODEL_CODE.equals(request.getModelCode())
-                    && (response.getScores() == null || response.getScores().size() != request.getTimestamps().size()
-                        || response.getScoreThreshold() == null || !Double.isFinite(response.getScoreThreshold())
-                        || response.getScores().stream().anyMatch(score -> score == null || !Double.isFinite(score)))) {
-                throw new BusinessException(503, "AT模型分数响应不完整");
+            if (AtDemoConstants.MODEL_CODE.equals(request.getModelCode())) {
+                AtDemoResponseValidator.validate(request, response);
             }
             return response;
         } catch (BusinessException exception) {

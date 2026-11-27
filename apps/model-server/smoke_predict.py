@@ -3,6 +3,7 @@
 import csv
 import gzip
 import json
+import math
 import sys
 import urllib.error
 import urllib.request
@@ -44,7 +45,18 @@ def main() -> None:
     print("scoreThreshold:", response["scoreThreshold"])
     print("anomalies:", len(response["anomalies"]))
     assert response["pointCount"] == len(response["scores"]) == 1000
-    assert response["anomalies"]
+    scores = response["scores"]
+    threshold = response["scoreThreshold"]
+    assert all(math.isfinite(score) for score in scores)
+    assert math.isfinite(threshold)
+    assert response["modelCode"] == body["modelCode"]
+    assert response["modelVersion"]
+    expected = [index for index, score in enumerate(scores) if score >= threshold]
+    assert [point["index"] for point in response["anomalies"]] == expected
+    for point in response["anomalies"]:
+        assert point["score"] == scores[point["index"]]
+        assert point["timestamp"] == body["timestamps"][point["index"]]
+        assert point["metricCode"] == "combined"
     if response["anomalies"]:
         print("first anomaly:", response["anomalies"][0])
 

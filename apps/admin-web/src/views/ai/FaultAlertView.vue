@@ -108,7 +108,7 @@
             <div>最高异常分数：{{ detail.anomalyScore ?? '-' }}</div>
             <div>检测阈值：{{ detail.scoreThreshold ?? '-' }}</div>
             <div>异常样本位置（从 0 开始）：{{ anomalyIndices.join('、') || '无' }}</div>
-            <div>风险：未评估；置信度：未提供。时间轴为模拟时间。</div>
+            <div>风险：未评估；置信度：未提供（模型输出为异常分数）。时间轴为模拟时间。</div>
           </div>
           <div v-else class="detail-section confidence-section">
             <div class="section-label">预测置信度</div>

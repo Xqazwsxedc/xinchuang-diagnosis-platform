@@ -5,6 +5,8 @@
 - `POST /predict`：保留的时间序列 Z-Score 故障预测通信验证接口。
 - `POST /api/v1/sql/optimize`：Qwen2.5-Coder SQL 优化建议接口。
 
+以上服务保留在 3000 端口。另有独立的 3001 端口 AT `/predict` 服务，用于 SMD 38 维样本异常检测；数据初始化、检查点、许可和验收见 [AT 演示说明](AT_DEMO.md)。
+
 ## 启动
 
 ```powershell

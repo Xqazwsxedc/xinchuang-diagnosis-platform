@@ -26,6 +26,7 @@ import com.xinchuang.diagnosis.ai.vo.FaultTaskVO;
 import com.xinchuang.diagnosis.common.api.PageResponse;
 import com.xinchuang.diagnosis.common.exception.BusinessException;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.time.LocalDateTime;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -81,7 +82,14 @@ public class FaultPredictionTaskServiceImpl implements FaultPredictionTaskServic
             .eq(TaskExecRecord::getTaskId, id).orderByDesc(TaskExecRecord::getStartTime));
         List<FaultReport> faultReports = faultReportMapper.selectList(new LambdaQueryWrapper<FaultReport>()
             .eq(FaultReport::getTaskId, id).orderByDesc(FaultReport::getAlertTime));
-        return FaultTaskDetailVO.from(task, page.getRecords(), faultReports);
+        var executions = new LinkedHashMap<Long, TaskExecRecord>();
+        taskExecRecordMapper.selectList(new LambdaQueryWrapper<TaskExecRecord>()
+            .eq(TaskExecRecord::getTaskId, id).eq(TaskExecRecord::getTaskType, TASK_TYPE)
+            .in(TaskExecRecord::getExecutionStatus, "PENDING", "RUNNING")
+            .orderByDesc(TaskExecRecord::getStartTime))
+            .forEach(record -> executions.put(record.getId(), record));
+        page.getRecords().forEach(record -> executions.putIfAbsent(record.getId(), record));
+        return FaultTaskDetailVO.from(task, List.copyOf(executions.values()), faultReports);
     }
 
     @Override
@@ -179,11 +187,11 @@ public class FaultPredictionTaskServiceImpl implements FaultPredictionTaskServic
         if (isAtModel(modelId)) {
             if (targetId == null || targetId != AtDemoConstants.RESOURCE_ID
                     || !AtDemoConstants.METRIC_CODE.equals(metricCodes)) {
-                throw new com.xinchuang.diagnosis.common.exception.BusinessException("AT模型仅支持AT数据库的固定38维演示数据");
+                throw new BusinessException("AT模型仅支持指定的分布式数据库演示资源和AT_38D指标");
             }
         } else {
             if (targetId != null && targetId == AtDemoConstants.RESOURCE_ID) {
-                throw new com.xinchuang.diagnosis.common.exception.BusinessException("AT数据库只能选择AT模型");
+                throw new BusinessException("该演示资源只能选择AT模型");
             }
             metricRegistry.requireSupported(metricCodes);
         }

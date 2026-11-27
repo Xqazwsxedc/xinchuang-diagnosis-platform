@@ -1,5 +1,7 @@
 # Verification Baseline
 
+最新 AT 基线（2026-11-27）：后端 `mvn verify` 136 项、Python 33 项、Vue 表单/持续轮询 3 项通过，前端类型检查和生产构建通过。真实新样本库→Spring worker→3001 AT→平台报告 SUCCESS（1000 分数/1 报告），3000 Z-Score 兼容冒烟通过，初始化幂等且输入未变。未完成登录态接口/三角色及浏览器视觉验收（用户选择稍后自行登录）；未运行 SonarQube。证据、命令与待验收项以 `docs/testing/at-demo-verification-2026-11-27.md` 为准，以下旧测试数字保留为历史记录。
+
 基线日期：2026-07-19。
 
 迁移更新日期：2026-07-20。

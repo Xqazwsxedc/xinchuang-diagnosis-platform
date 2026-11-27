@@ -15,6 +15,21 @@
 
 ## 主业务链路
 
+### AT 输入库映射（用户确认，2026-11-27）
+
+新增辅助 MySQL schema `分布式数据库`，和平台同名 `db_instance` 资源对应。该库独立于平台主库，只包含 `at_timeseries_sample` 输入样本表。DDL 与幂等导入由 `scripts/setup_at_demo.py` 管理；平台主库 `schema.sql` 本轮无需新增表或字段。
+
+| 字段 | 类型/约束 | 语义 |
+| --- | --- | --- |
+| `sample_index` | INT PRIMARY KEY | 演示零基索引 0–999，按序读取 |
+| `source_index` | INT NOT NULL UNIQUE | SMD 原始零基位置 15649–16648 |
+| `original_label` | TINYINT NOT NULL | 原始二元标签，仅用于验收 |
+| `f01`–`f38` | DOUBLE NOT NULL | 38 维有限数值特征 |
+
+初始化校验交付样本和已有数据，冲突失败，仅补缺失行，不替换现有值。旧 `AT数据库` 保留。复用 `ai_model`、`ai_task`、`task_exec_record` 和 `fault_report`：资源 ID 为 `1900000000000009001`，模型 ID 为 `1900000000000009002`，任务 ID 为 `1900000000000009003`，保留历史与计数。模型编码 `anomaly-transformer-smd`，指标 `AT_38D`。结果只存平台，成功执行一份报告，`trend_json` 保存全分数和异常标记，`anomaly_score` 保存峰值、`score_threshold` 保存阈值、`model_version` 保存版本，风险 `UNASSESSED`、数值置信度 null。后端输入查询不选择标签。
+
+完整证据见 `docs/testing/at-demo-verification-2026-11-27.md`。
+
 ```text
 数据台账
   -> 指标采集

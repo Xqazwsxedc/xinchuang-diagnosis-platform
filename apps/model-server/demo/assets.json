@@ -1,0 +1,21 @@
+{
+  "dataset": "SMD",
+  "source": "Model/dataset/SMD/SMD_test.npy",
+  "sourceIndexBase": 0,
+  "sourceStart": 15649,
+  "sourceEndInclusive": 16648,
+  "sampleCount": 1000,
+  "featureCount": 38,
+  "modelVersion": "anomaly-transformer-smd-1.0.0",
+  "textHashNormalization": "LF",
+  "thresholdPolicy": "batch score percentile 99.5 by default; uncalibrated demonstration threshold",
+  "sha256": {
+    "anomaly_transformer_model.py": "cf4f5e4830a1dd84b2830eacaa511af83ac3c41a30bf294254a6970f9fab872d",
+    "anomaly_transformer_service.py": "c75ea08d79aebd72cdbe2eb9c896e17d541d1c1604b285c0b18f593823a34d9c",
+    "anomaly_transformer_scaler.json": "c5cb4ad8117a5c570353cf812a2bed5beb763534dd7836fac97bcf280ec2ca32",
+    "checkpoints/SMD_checkpoint.pth": "1276824a00cd2aa5c50af1d9cbee72c08a0565a2b66f43f260851b642ecc7fd6",
+    "demo/at_smd_1000.csv.gz": "4f2a9075969ff33e0b9791b2811759dd57dd7e88430b21875b36dd76b777037e",
+    "ANOMALY_TRANSFORMER_LICENSE.txt": "29d2a4c09fa577780522219dc248466977f77cd420354c5e9a0e86550be2b849",
+    "SMD_LICENSE.txt": "c9bef1aab5be4ae6e0735a9f5974de043b8a1894bd8a2a7a163e36027b8895df"
+  }
+}

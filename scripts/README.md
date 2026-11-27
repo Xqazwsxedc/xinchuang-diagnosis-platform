@@ -45,6 +45,26 @@ powershell -ExecutionPolicy Bypass -File .\scripts\verify-all.ps1
 
 ## Script Responsibilities
 
+### AT 演示（2026-11-27）
+
+物理库和平台资源统一为“分布式数据库”。从项目根目录使用模型服务 Python 环境执行：
+
+```powershell
+.\apps\model-server\.venv\Scripts\python.exe .\scripts\verify_at_assets.py
+.\apps\model-server\.venv\Scripts\python.exe .\scripts\setup_at_demo.py
+.\apps\model-server\.venv\Scripts\python.exe .\apps\model-server\smoke_predict.py
+node .\scripts\test-at-task-ui.mjs
+```
+
+- `verify_at_assets.py`：离线验证代码、检查点、标准化参数、样本和许可摘要。
+- `setup_at_demo.py`：创建独立样本库，补缺失数据；冲突即失败，不覆盖已有值。复用平台演示对象，保留历史。
+- `restart-at-demo.ps1`：先完成 Maven `verify` 生成 Jar，再重启 API 8080 与 AT 3001；保留 3000 和前端。执行前验证端口进程身份及交付资产。
+- `verify_at_worker.py`：新增一条命名明确的手动验收执行，检查真实后台→AT→平台报告，以及样本未变与初始化幂等性；不覆盖登录态 API 验收。
+- `verify_at_demo.py --credentials <本地JSON>`：真实登录态接口验收，JSON 字段 `username`、`password`；也支持 `AT_VERIFY_USERNAME` / `AT_VERIFY_PASSWORD`。`--expect FAILED` 只验证已有故障条件，不自动删样本或停服务。
+- `test-at-task-ui.mjs`：通过 Vue 实际 setup 和虚拟时钟验证长轮询、并行执行及模型切换草稿；不替代浏览器视觉验收。
+
+完整操作说明见 `apps/model-server/AT_DEMO.md`，本轮证据见 `docs/testing/at-demo-verification-2026-11-27.md`。
+
 - `_common.ps1`：统一解析项目根目录、后端目录、前端目录、JDK/Maven、Node/pnpm。
 - `dev-all.ps1`：分别打开后端和前端 PowerShell 窗口，适合本地一键启动。
 - `dev-api.ps1`：进入 `apps/api-server/` 并执行 `mvn spring-boot:run`。

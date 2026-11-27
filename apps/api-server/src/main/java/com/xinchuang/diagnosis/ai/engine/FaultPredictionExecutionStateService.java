@@ -67,9 +67,14 @@ public class FaultPredictionExecutionStateService {
 
     @Transactional(rollbackFor = Exception.class)
     public void complete(ExecutionContext context, FaultPredictionInput input, TimeSeriesInferenceResponse response) {
-        TaskExecRecord current = executionMapper.selectById(context.record().getId());
+        TaskExecRecord current = lockedExecution(context.record().getId());
         if (current == null || !"RUNNING".equals(current.getExecutionStatus())) return;
         if (AtDemoConstants.MODEL_CODE.equals(input.request().getModelCode())) {
+            if (current.getStartTime() == null || current.getStartTime().isBefore(
+                    LocalDateTime.now().minusMinutes(AtDemoConstants.EXECUTION_TIMEOUT_MINUTES))) {
+                fail(current.getId(), AtDemoConstants.TIMEOUT_MESSAGE);
+                return;
+            }
             completeAt(context, input, response, current);
             return;
         }
@@ -113,10 +118,7 @@ public class FaultPredictionExecutionStateService {
 
     private void completeAt(ExecutionContext context, FaultPredictionInput input,
                             TimeSeriesInferenceResponse response, TaskExecRecord current) {
-        if (response.getScores() == null || response.getScores().size() != AtDemoConstants.SAMPLE_COUNT
-                || response.getScoreThreshold() == null || response.getAnomalies() == null) {
-            throw new BusinessException("AT模型结果不完整，未生成演示预警");
-        }
+        AtDemoResponseValidator.validate(input.request(), response);
         java.util.Set<Integer> anomalyIndices = response.getAnomalies().stream()
             .map(TimeSeriesInferenceResponse.AnomalyPoint::getIndex)
             .collect(Collectors.toSet());
@@ -155,8 +157,8 @@ public class FaultPredictionExecutionStateService {
                 + "，检测阈值为"
                 + BigDecimal.valueOf(response.getScoreThreshold()).setScale(6, RoundingMode.HALF_UP)
                 + "。异常样本位置（从0开始）：" + (anomalyPositions.isEmpty() ? "无" : anomalyPositions)
-                + "。请结合运行记录确认原因和影响范围。");
-            report.setHandleSuggestion("请按异常样本位置检查对应时段的38维指标变化，并关联数据库日志、慢SQL、连接数和主机资源使用情况；确认异常是否持续及影响范围后，针对定位到的原因处理并复测。");
+                + "。阈值为本批分数的演示百分位阈值，时间轴为模拟时间，不代表实时监控或未来预测。");
+            report.setHandleSuggestion("请按异常样本位置检查SMD样本的38维特征变化。本报告用于演示异常检测，实际故障原因及风险需结合真实运行数据另行评估。");
             report.setModelCode(AtDemoConstants.MODEL_CODE);
             report.setModelVersion(response.getModelVersion());
             report.setAnomalyScore(response.getScores().get(peakIndex));
@@ -166,7 +168,7 @@ public class FaultPredictionExecutionStateService {
                     "index", index,
                     "time", LocalDateTime.ofInstant(Instant.ofEpochSecond(input.request().getTimestamps().get(index)), BUSINESS_ZONE)
                         .format(DateTimeFormatter.ofPattern("MM-dd HH:mm")),
-                    "value", BigDecimal.valueOf(response.getScores().get(index)).setScale(6, RoundingMode.HALF_UP).doubleValue(),
+                    "value", response.getScores().get(index),
                     "anomaly", anomalyIndices.contains(index)))
                 .toList();
             try {
@@ -194,13 +196,18 @@ public class FaultPredictionExecutionStateService {
 
     @Transactional(rollbackFor = Exception.class)
     public void fail(Long executionId, String message) {
-        TaskExecRecord record = executionMapper.selectById(executionId);
+        TaskExecRecord record = lockedExecution(executionId);
         if (record == null || !("RUNNING".equals(record.getExecutionStatus()) || "PENDING".equals(record.getExecutionStatus()))) return;
         record.setExecutionStatus("FAILED");
         record.setEndTime(LocalDateTime.now());
         record.setResultCount(0);
         record.setErrorMessage(safeMessage(message));
         executionMapper.updateById(record);
+    }
+
+    private TaskExecRecord lockedExecution(Long executionId) {
+        return executionMapper.selectOne(new LambdaQueryWrapper<TaskExecRecord>()
+            .eq(TaskExecRecord::getId, executionId).last("FOR UPDATE"));
     }
 
     private FaultReport report(AiTask task, TaskExecRecord execution, FaultPredictionInput input,

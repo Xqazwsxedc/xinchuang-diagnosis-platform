@@ -49,3 +49,6 @@ tools/
 mvp/backend/.venv*/
 mvp/frontend/node_modules/
 apps/model-server/checkpoints/
+!apps/model-server/checkpoints/
+apps/model-server/checkpoints/*
+!apps/model-server/checkpoints/SMD_checkpoint.pth

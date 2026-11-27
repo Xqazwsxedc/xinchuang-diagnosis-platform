@@ -1,5 +1,15 @@
 # Source Map
 
+2026-11-27 AT 当前基线（替代早期故障预测“仅数据壳”表述）：
+
+- `apps/model-server/AT_DEMO.md`：分布式数据库样本、AT 3001、资产/许可、运行和接口说明。
+- `scripts/setup_at_demo.py`、`verify_at_assets.py`：辅助输入库 DDL、幂等导入及资产校验；平台主库结构未增加。
+- `ai/engine/AtDemoFaultPredictionInputProvider.java`、`AtDemoResponseValidator.java`（后端包内）：1000×38 输入和完整响应校验。
+- `FaultPredictionExecutionStateService.java`：一执行一报告、精度/终态保护；`FaultPredictionPendingExecutionScheduler.java`：AT 十分钟超时。
+- `FaultTaskConfigView.vue` / `FaultAlertView.vue`：AT 控件置灰、持续并行轮询、全分数曲线、风险/置信度文本。
+- `scripts/restart-at-demo.ps1`、`verify_at_worker.py`、`verify_at_demo.py`、`test-at-task-ui.mjs`：重启和后台/接口/UI 逻辑验证。
+- `docs/testing/at-demo-verification-2026-11-27.md`：136 Java、33 Python、3 UI 逻辑测试、真实后台成功证据；登录态/视觉由用户稍后验收。
+
 当前运行代码路径：
 
 - 后端：`apps/api-server/`

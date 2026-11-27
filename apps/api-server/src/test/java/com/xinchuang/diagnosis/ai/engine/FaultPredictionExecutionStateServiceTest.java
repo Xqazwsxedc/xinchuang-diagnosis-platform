@@ -58,7 +58,7 @@ class FaultPredictionExecutionStateServiceTest {
     void completesExecutionAndPersistsStrongestAnomalyAsAlert() {
         AiTask task = task();
         TaskExecRecord record = runningRecord();
-        when(executionMapper.selectById(2L)).thenReturn(record);
+        when(executionMapper.selectOne(any())).thenReturn(record);
         when(reportMapper.selectCount(any())).thenReturn(0L, 1L);
 
         FaultPredictionInput input = input();
@@ -81,6 +81,58 @@ class FaultPredictionExecutionStateServiceTest {
         AiTask task = new AiTask(); task.setId(1L); task.setTargetType("DB_RESOURCE"); task.setTargetId(10L);
         task.setTargetNameSnapshot("核心数据库"); task.setMetricCodes("CPU");
         return task;
+    }
+
+    @Test
+    void savesOneAtReportWithEveryScoreAndNoFabricatedConfidence() throws Exception {
+        var task = task(); task.setMetricCodes(AtDemoConstants.METRIC_CODE);
+        var record = runningRecord(); record.setStartTime(LocalDateTime.now());
+        when(executionMapper.selectOne(any())).thenReturn(record);
+        when(reportMapper.selectCount(any())).thenReturn(0L);
+        var request = AtDemoResponseValidatorTest.request();
+        var response = AtDemoResponseValidatorTest.response();
+        var now = LocalDateTime.now();
+        service.complete(new ExecutionContext(task, record), new FaultPredictionInput(request, now, now), response);
+        var captor = ArgumentCaptor.forClass(FaultReport.class);
+        verify(reportMapper).insert(captor.capture());
+        var report = captor.getValue();
+        assertEquals("UNASSESSED", report.getRiskLevel());
+        assertEquals(null, report.getConfidence());
+        assertEquals(0.0000007, report.getAnomalyScore());
+        assertEquals(1000, new ObjectMapper().readTree(report.getTrendJson()).size());
+        assertEquals(0.0000007, new ObjectMapper().readTree(report.getTrendJson()).get(999).get("value").asDouble());
+        assertEquals("SUCCESS", record.getExecutionStatus());
+        // A late duplicate callback sees a terminal state and cannot insert again.
+        service.complete(new ExecutionContext(task, record), new FaultPredictionInput(request, now, now), response);
+        verify(reportMapper).insert(any(FaultReport.class));
+    }
+
+    @Test
+    void savesAnAtReportWhenNoSamplesCrossTheThreshold() {
+        var record = runningRecord(); record.setStartTime(LocalDateTime.now());
+        when(executionMapper.selectOne(any())).thenReturn(record);
+        when(reportMapper.selectCount(any())).thenReturn(0L);
+        var response = AtDemoResponseValidatorTest.response();
+        response.setScoreThreshold(1.0); response.setAnomalies(List.of());
+        var now = LocalDateTime.now();
+        service.complete(new ExecutionContext(task(), record),
+            new FaultPredictionInput(AtDemoResponseValidatorTest.request(), now, now), response);
+        assertEquals("SUCCESS", record.getExecutionStatus()); assertEquals(1, record.getResultCount());
+        verify(reportMapper).insert(any(FaultReport.class));
+    }
+
+    @Test
+    void expiredOrFailedAtExecutionCannotProduceASuccessReport() {
+        var record = runningRecord(); record.setStartTime(LocalDateTime.now().minusMinutes(11));
+        when(executionMapper.selectOne(any())).thenReturn(record);
+        var now = LocalDateTime.now();
+        var input = new FaultPredictionInput(AtDemoResponseValidatorTest.request(), now, now);
+        service.complete(new ExecutionContext(task(), record), input, AtDemoResponseValidatorTest.response());
+        assertEquals("FAILED", record.getExecutionStatus());
+        assertEquals(0, record.getResultCount());
+        assertEquals(AtDemoConstants.TIMEOUT_MESSAGE, record.getErrorMessage());
+        service.complete(new ExecutionContext(task(), record), input, AtDemoResponseValidatorTest.response());
+        verify(reportMapper, never()).insert(any(FaultReport.class));
     }
 
     private TaskExecRecord runningRecord() {
