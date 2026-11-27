@@ -1,0 +1,11 @@
+modelCode: tcn-autoencoder-synthetic-5d
+name: TCN AutoEncoder (Synthetic 5-channel)
+version: 1.0.0
+adapter: tcn_autoencoder_adapter:TcnAutoencoderAdapter
+featureCount: 5
+windowSize: 64
+inputType: multivariate-timeseries
+description: Five-dimensional TCN autoencoder trained on normal synthetic time-series data.
+demo:
+  points: 180
+  intervalSeconds: 60

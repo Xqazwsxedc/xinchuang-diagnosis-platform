@@ -11,10 +11,13 @@ import com.xinchuang.diagnosis.ai.dto.FaultTaskSaveRequest;
 import com.xinchuang.diagnosis.ai.dto.TaskExecuteRequest;
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionExecutionRequestedEvent;
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionMetricRegistry;
+import com.xinchuang.diagnosis.ai.engine.AtDemoConstants;
+import com.xinchuang.diagnosis.ai.entity.AiModel;
 import com.xinchuang.diagnosis.ai.entity.AiTask;
 import com.xinchuang.diagnosis.ai.entity.FaultReport;
 import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
 import com.xinchuang.diagnosis.ai.mapper.FaultReportMapper;
+import com.xinchuang.diagnosis.ai.mapper.AiModelMapper;
 import com.xinchuang.diagnosis.ai.mapper.TaskExecRecordMapper;
 import com.xinchuang.diagnosis.ai.service.AiManagementService;
 import com.xinchuang.diagnosis.ai.service.FaultPredictionTaskService;
@@ -42,17 +45,20 @@ public class FaultPredictionTaskServiceImpl implements FaultPredictionTaskServic
     private final FaultReportMapper faultReportMapper;
     private final ObjectMapper objectMapper;
     private final FaultPredictionMetricRegistry metricRegistry;
+    private final AiModelMapper modelMapper;
     private final ApplicationEventPublisher eventPublisher;
 
     public FaultPredictionTaskServiceImpl(AiManagementService aiManagementService,
                                           TaskExecRecordMapper taskExecRecordMapper, FaultReportMapper faultReportMapper,
                                           ObjectMapper objectMapper, FaultPredictionMetricRegistry metricRegistry,
+                                          AiModelMapper modelMapper,
                                           ApplicationEventPublisher eventPublisher) {
         this.aiManagementService = aiManagementService;
         this.taskExecRecordMapper = taskExecRecordMapper;
         this.faultReportMapper = faultReportMapper;
         this.objectMapper = objectMapper;
         this.metricRegistry = metricRegistry;
+        this.modelMapper = modelMapper;
         this.eventPublisher = eventPublisher;
     }
 
@@ -108,11 +114,14 @@ public class FaultPredictionTaskServiceImpl implements FaultPredictionTaskServic
     @Transactional(rollbackFor = Exception.class)
     public TaskExecRecord execute(Long id, TaskExecuteRequest request) {
         AiTask task = faultTask(id);
-        validateEngineScope(task.getTargetType(), task.getMetricCodes());
+        validateEngineScope(task.getTargetType(), task.getTargetId(), task.getMetricCodes(), task.getModelId());
+        if (isAtModel(task.getModelId()) && (request == null || !"MANUAL".equals(request.getTriggerType()))) {
+            throw new BusinessException("AT演示任务仅支持手动执行");
+        }
         // 通用服务只负责受理并创建执行记录，故障预测任务应先处于 PENDING。
         TaskExecRecord record = aiManagementService.executeTask(id, request);
         LocalDateTime inputEndTime = LocalDateTime.now();
-        record.setInputStartTime(inputEndTime.minusHours(1));
+        record.setInputStartTime(isAtModel(task.getModelId()) ? inputEndTime.minusMinutes(999) : inputEndTime.minusHours(1));
         record.setInputEndTime(inputEndTime);
         taskExecRecordMapper.updateById(record);
         // 发布事件后由监听器/调度器异步领取，避免 HTTP 请求等待模型返回。
@@ -148,21 +157,40 @@ public class FaultPredictionTaskServiceImpl implements FaultPredictionTaskServic
     private AiTask toEntity(FaultTaskSaveRequest request) {
         try {
             // 当前引擎只接受 DB_RESOURCE 和注册表中支持的指标。
-            validateEngineScope(request.getTargetType(), String.join(",", request.getMetricCodes()));
+            validateEngineScope(request.getTargetType(), request.getTargetId(),
+                String.join(",", request.getMetricCodes()), request.getModelId());
+            if (isAtModel(request.getModelId()) && request.getSchedules() != null && !request.getSchedules().isEmpty()) {
+                throw new BusinessException("AT演示任务不支持定时规则");
+            }
             AiTask task = new AiTask();
             task.setTaskName(request.getTaskName()); task.setTaskType(TASK_TYPE); task.setModelId(request.getModelId());
             task.setTargetType(request.getTargetType()); task.setTargetId(request.getTargetId());
-            task.setMetricCodes(String.join(",", request.getMetricCodes())); task.setScheduleRule(objectMapper.writeValueAsString(request.getSchedules()));
+            task.setMetricCodes(String.join(",", request.getMetricCodes())); task.setScheduleRule(objectMapper.writeValueAsString(request.getSchedules() == null ? List.of() : request.getSchedules()));
             task.setParamJson("{\"engineStatus\":\"WAITING_ENGINE\",\"contractVersion\":\"1.0\"}"); task.setStatus("ENABLED");
             return task;
         } catch (JsonProcessingException ex) { throw new BusinessException("定时预测规则格式不合法"); }
     }
 
-    private void validateEngineScope(String targetType, String metricCodes) {
+    private void validateEngineScope(String targetType, Long targetId, String metricCodes, Long modelId) {
         // 第一版模型契约固定为分布式数据库对象和有限指标集合。
         if (!"DB_RESOURCE".equals(targetType)) {
             throw new BusinessException("第一版时序异常检测仅支持分布式数据库对象");
         }
-        metricRegistry.requireSupported(metricCodes);
+        if (isAtModel(modelId)) {
+            if (targetId == null || targetId != AtDemoConstants.RESOURCE_ID
+                    || !AtDemoConstants.METRIC_CODE.equals(metricCodes)) {
+                throw new com.xinchuang.diagnosis.common.exception.BusinessException("AT模型仅支持AT数据库的固定38维演示数据");
+            }
+        } else {
+            if (targetId != null && targetId == AtDemoConstants.RESOURCE_ID) {
+                throw new com.xinchuang.diagnosis.common.exception.BusinessException("AT数据库只能选择AT模型");
+            }
+            metricRegistry.requireSupported(metricCodes);
+        }
+    }
+
+    private boolean isAtModel(Long modelId) {
+        AiModel model = modelId == null ? null : modelMapper.selectById(modelId);
+        return model != null && AtDemoConstants.MODEL_CODE.equals(model.getModelCode());
     }
 }

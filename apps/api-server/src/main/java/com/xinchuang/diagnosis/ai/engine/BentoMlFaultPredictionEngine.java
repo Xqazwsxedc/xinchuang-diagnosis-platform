@@ -18,6 +18,7 @@ import org.springframework.web.client.RestClientException;
 @Component
 public class BentoMlFaultPredictionEngine implements FaultPredictionEngine {
     private final RestClient client;
+    private final RestClient atClient;
 
     public BentoMlFaultPredictionEngine(AiEngineProperties properties) {
         // 超时从配置注入，避免模型服务不可用时长期占用执行线程。
@@ -28,6 +29,13 @@ public class BentoMlFaultPredictionEngine implements FaultPredictionEngine {
             .baseUrl(properties.getBaseUrl())
             .requestFactory(requestFactory)
             .build();
+        SimpleClientHttpRequestFactory atRequestFactory = new SimpleClientHttpRequestFactory();
+        atRequestFactory.setConnectTimeout(properties.getConnectTimeout());
+        atRequestFactory.setReadTimeout(properties.getAtReadTimeout());
+        this.atClient = RestClient.builder()
+            .baseUrl(properties.getAtBaseUrl())
+            .requestFactory(atRequestFactory)
+            .build();
     }
 
     /** 调用 BentoML /predict，并校验请求 ID、契约版本和点数。 */
@@ -36,7 +44,8 @@ public class BentoMlFaultPredictionEngine implements FaultPredictionEngine {
         validateShape(request);
         try {
             // Java DTO 与 Python Pydantic 模型共享同一时序请求契约。
-            TimeSeriesInferenceResponse response = client.post()
+            RestClient selectedClient = AtDemoConstants.MODEL_CODE.equals(request.getModelCode()) ? atClient : client;
+            TimeSeriesInferenceResponse response = selectedClient.post()
                 .uri("/predict")
                 .body(request)
                 .retrieve()
@@ -49,11 +58,18 @@ public class BentoMlFaultPredictionEngine implements FaultPredictionEngine {
                 throw new BusinessException(503, "BentoML响应与请求ID不一致");
             }
             if (!request.getContractVersion().equals(response.getContractVersion())
+                    || !request.getModelCode().equals(response.getModelCode())
                     || response.getPointCount() == null
                     || response.getPointCount() != request.getTimestamps().size()
                     || response.getAnomalies() == null) {
                 // 点数和契约版本是最基本的响应完整性检查。
                 throw new BusinessException(503, "BentoML响应契约不匹配");
+            }
+            if (AtDemoConstants.MODEL_CODE.equals(request.getModelCode())
+                    && (response.getScores() == null || response.getScores().size() != request.getTimestamps().size()
+                        || response.getScoreThreshold() == null || !Double.isFinite(response.getScoreThreshold())
+                        || response.getScores().stream().anyMatch(score -> score == null || !Double.isFinite(score)))) {
+                throw new BusinessException(503, "AT模型分数响应不完整");
             }
             return response;
         } catch (BusinessException exception) {

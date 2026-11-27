@@ -7,7 +7,7 @@ public class FaultAlertPageQuery extends PageQuery {
     private String keyword;
     @Pattern(regexp = "^(|PENDING|CONFIRMED|FALSE_POSITIVE|CLOSED)$", message = "处理状态不合法")
     private String processStatus;
-    @Pattern(regexp = "^(|LOW|MEDIUM|HIGH|CRITICAL)$", message = "风险等级不合法")
+    @Pattern(regexp = "^(|LOW|MEDIUM|HIGH|CRITICAL|UNASSESSED)$", message = "风险等级不合法")
     private String riskLevel;
     @Pattern(regexp = "^(|BUSINESS_SYSTEM|DB_RESOURCE)$", message = "预测对象类型不合法")
     private String targetType;

@@ -20,6 +20,10 @@ public class FaultAlertVO {
     private String forecastDescription;
     private String handleSuggestion;
     private String trendJson;
+    private String modelCode;
+    private String modelVersion;
+    private Double anomalyScore;
+    private Double scoreThreshold;
     private String processStatus;
     private String handledBy;
     private LocalDateTime handledAt;
@@ -46,6 +50,10 @@ public class FaultAlertVO {
         forecastDescription = report.getForecastDescription();
         handleSuggestion = report.getHandleSuggestion();
         trendJson = report.getTrendJson();
+        modelCode = report.getModelCode();
+        modelVersion = report.getModelVersion();
+        anomalyScore = report.getAnomalyScore();
+        scoreThreshold = report.getScoreThreshold();
         processStatus = report.getProcessStatus();
         handledBy = report.getHandledBy() == null ? null : report.getHandledBy().toString();
         handledAt = report.getHandledAt();
@@ -66,6 +74,10 @@ public class FaultAlertVO {
     public String getForecastDescription() { return forecastDescription; }
     public String getHandleSuggestion() { return handleSuggestion; }
     public String getTrendJson() { return trendJson; }
+    public String getModelCode() { return modelCode; }
+    public String getModelVersion() { return modelVersion; }
+    public Double getAnomalyScore() { return anomalyScore; }
+    public Double getScoreThreshold() { return scoreThreshold; }
     public String getProcessStatus() { return processStatus; }
     public String getHandledBy() { return handledBy; }
     public LocalDateTime getHandledAt() { return handledAt; }

@@ -1,0 +1,12 @@
+modelCode: anomaly-transformer-smd
+name: Anomaly Transformer (SMD 38-channel)
+version: 1.0.0
+adapter: anomaly_transformer_adapter:AnomalyTransformerAdapter
+featureCount: 38
+windowSize: 100
+inputType: multivariate-timeseries
+description: SMD checkpoint for multivariate time-series anomaly scoring.
+demo:
+  points: 180
+  intervalSeconds: 60
+

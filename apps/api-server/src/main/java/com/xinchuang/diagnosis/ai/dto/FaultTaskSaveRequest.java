@@ -23,7 +23,6 @@ public class FaultTaskSaveRequest {
     @NotEmpty(message = "请至少选择一个预测指标")
     @Size(max = 22, message = "预测指标数量不合法")
     private List<@NotBlank(message = "预测指标不能为空") String> metricCodes = new ArrayList<>();
-    @NotEmpty(message = "请至少配置一条定时预测规则")
     @Valid
     private List<FaultTaskScheduleRule> schedules = new ArrayList<>();
 

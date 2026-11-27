@@ -6,7 +6,7 @@ export type TargetType = 'BUSINESS_SYSTEM' | 'DB_RESOURCE'
 export type EnableStatus = 'ENABLED' | 'DISABLED'
 export type ProcessStatus = 'PENDING' | 'CONFIRMED' | 'FALSE_POSITIVE' | 'CLOSED'
 export type FaultAlertStatus = ProcessStatus
-export type Level = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+export type Level = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL' | 'UNASSESSED'
 
 export interface AiQuery {
   pageNo: number
@@ -219,6 +219,10 @@ export interface FaultAlertItem {
   forecastDescription?: string
   handleSuggestion?: string
   trendJson?: string
+  modelCode?: string
+  modelVersion?: string
+  anomalyScore?: number
+  scoreThreshold?: number
   processStatus: FaultAlertStatus
   handledBy?: string
   handledAt?: string

@@ -11,6 +11,7 @@ import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
 import com.xinchuang.diagnosis.ai.mapper.AiTaskMapper;
 import com.xinchuang.diagnosis.ai.mapper.FaultReportMapper;
 import com.xinchuang.diagnosis.ai.mapper.TaskExecRecordMapper;
+import com.xinchuang.diagnosis.common.exception.BusinessException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
@@ -68,6 +69,10 @@ public class FaultPredictionExecutionStateService {
     public void complete(ExecutionContext context, FaultPredictionInput input, TimeSeriesInferenceResponse response) {
         TaskExecRecord current = executionMapper.selectById(context.record().getId());
         if (current == null || !"RUNNING".equals(current.getExecutionStatus())) return;
+        if (AtDemoConstants.MODEL_CODE.equals(input.request().getModelCode())) {
+            completeAt(context, input, response, current);
+            return;
+        }
         List<MetricDefinition> definitions = metricRegistry.requireSupported(context.task().getMetricCodes());
         Map<String, MetricDefinition> byEngineCode = definitions.stream()
             .collect(Collectors.toMap(MetricDefinition::engineCode, Function.identity()));
@@ -103,6 +108,87 @@ public class FaultPredictionExecutionStateService {
             taskMapper.update(null, new LambdaUpdateWrapper<AiTask>()
                 .eq(AiTask::getId, context.task().getId())
                 .setSql("result_count = COALESCE(result_count, 0) + " + inserted));
+        }
+    }
+
+    private void completeAt(ExecutionContext context, FaultPredictionInput input,
+                            TimeSeriesInferenceResponse response, TaskExecRecord current) {
+        if (response.getScores() == null || response.getScores().size() != AtDemoConstants.SAMPLE_COUNT
+                || response.getScoreThreshold() == null || response.getAnomalies() == null) {
+            throw new BusinessException("AT模型结果不完整，未生成演示预警");
+        }
+        java.util.Set<Integer> anomalyIndices = response.getAnomalies().stream()
+            .map(TimeSeriesInferenceResponse.AnomalyPoint::getIndex)
+            .collect(Collectors.toSet());
+        if (anomalyIndices.contains(null) || anomalyIndices.stream().anyMatch(index -> index < 0 || index >= AtDemoConstants.SAMPLE_COUNT)) {
+            throw new BusinessException("AT模型异常点位置不合法");
+        }
+        int peakIndex = java.util.stream.IntStream.range(0, response.getScores().size())
+            .boxed().max(java.util.Comparator.comparingDouble(index -> response.getScores().get(index))).orElseThrow();
+        String code = "AI-" + current.getId() + "-AT";
+        Long existing = reportMapper.selectCount(new LambdaQueryWrapper<FaultReport>()
+            .eq(FaultReport::getReportCode, code));
+        int inserted = 0;
+        if (existing == null || existing == 0) {
+            FaultReport report = new FaultReport();
+            report.setReportCode(code);
+            report.setTaskId(context.task().getId());
+            report.setExecutionId(current.getId());
+            report.setTargetType(context.task().getTargetType());
+            report.setTargetId(context.task().getTargetId());
+            report.setTargetNameSnapshot(context.task().getTargetNameSnapshot());
+            report.setAlertTime(LocalDateTime.now());
+            report.setIndicatorCategory("38维综合异常");
+            report.setFaultType("Anomaly Transformer 样本异常检测");
+            report.setRiskLevel("UNASSESSED");
+            report.setConfidence(null);
+            LocalDateTime sampleTime = LocalDateTime.ofInstant(
+                Instant.ofEpochSecond(input.request().getTimestamps().get(peakIndex)), BUSINESS_ZONE);
+            // The simulated sample time is stored for legacy consumers; the AT UI labels it as simulated.
+            report.setExpectedStartTime(sampleTime);
+            report.setExpectedEndTime(sampleTime);
+            String anomalyPositions = anomalyIndices.stream().sorted()
+                .map(String::valueOf).collect(Collectors.joining("、"));
+            report.setForecastDescription("AT模型对1000条38维时序数据完成检测，识别出"
+                + anomalyIndices.size() + "个异常点；最高异常分数为"
+                + BigDecimal.valueOf(response.getScores().get(peakIndex)).setScale(6, RoundingMode.HALF_UP)
+                + "，检测阈值为"
+                + BigDecimal.valueOf(response.getScoreThreshold()).setScale(6, RoundingMode.HALF_UP)
+                + "。异常样本位置（从0开始）：" + (anomalyPositions.isEmpty() ? "无" : anomalyPositions)
+                + "。请结合运行记录确认原因和影响范围。");
+            report.setHandleSuggestion("请按异常样本位置检查对应时段的38维指标变化，并关联数据库日志、慢SQL、连接数和主机资源使用情况；确认异常是否持续及影响范围后，针对定位到的原因处理并复测。");
+            report.setModelCode(AtDemoConstants.MODEL_CODE);
+            report.setModelVersion(response.getModelVersion());
+            report.setAnomalyScore(response.getScores().get(peakIndex));
+            report.setScoreThreshold(response.getScoreThreshold());
+            List<Map<String, Object>> trend = java.util.stream.IntStream.range(0, response.getScores().size())
+                .mapToObj(index -> Map.<String, Object>of(
+                    "index", index,
+                    "time", LocalDateTime.ofInstant(Instant.ofEpochSecond(input.request().getTimestamps().get(index)), BUSINESS_ZONE)
+                        .format(DateTimeFormatter.ofPattern("MM-dd HH:mm")),
+                    "value", BigDecimal.valueOf(response.getScores().get(index)).setScale(6, RoundingMode.HALF_UP).doubleValue(),
+                    "anomaly", anomalyIndices.contains(index)))
+                .toList();
+            try {
+                report.setTrendJson(objectMapper.writeValueAsString(trend));
+            } catch (JsonProcessingException exception) {
+                throw new IllegalStateException("AT分数曲线序列化失败", exception);
+            }
+            report.setProcessStatus("PENDING");
+            reportMapper.insert(report);
+            inserted = 1;
+        }
+        current.setInputStartTime(input.inputStartTime());
+        current.setInputEndTime(input.inputEndTime());
+        current.setExecutionStatus("SUCCESS");
+        current.setEndTime(LocalDateTime.now());
+        current.setResultCount(1);
+        current.setErrorMessage(null);
+        executionMapper.updateById(current);
+        if (inserted == 1) {
+            taskMapper.update(null, new LambdaUpdateWrapper<AiTask>()
+                .eq(AiTask::getId, context.task().getId())
+                .setSql("result_count = COALESCE(result_count, 0) + 1"));
         }
     }
 

@@ -2,6 +2,8 @@ package com.xinchuang.diagnosis.ai.engine;
 
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionExecutionStateService.ExecutionContext;
 import com.xinchuang.diagnosis.common.exception.BusinessException;
+import com.xinchuang.diagnosis.ai.entity.AiModel;
+import com.xinchuang.diagnosis.ai.mapper.AiModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -17,13 +19,19 @@ public class FaultPredictionExecutionOrchestrator {
     private static final Logger LOGGER = LoggerFactory.getLogger(FaultPredictionExecutionOrchestrator.class);
     private final FaultPredictionExecutionStateService stateService;
     private final PrometheusFaultPredictionInputProvider inputProvider;
+    private final AtDemoFaultPredictionInputProvider atInputProvider;
+    private final AiModelMapper modelMapper;
     private final FaultPredictionEngine engine;
 
     public FaultPredictionExecutionOrchestrator(FaultPredictionExecutionStateService stateService,
                                                 PrometheusFaultPredictionInputProvider inputProvider,
+                                                AtDemoFaultPredictionInputProvider atInputProvider,
+                                                AiModelMapper modelMapper,
                                                 FaultPredictionEngine engine) {
         this.stateService = stateService;
         this.inputProvider = inputProvider;
+        this.atInputProvider = atInputProvider;
+        this.modelMapper = modelMapper;
         this.engine = engine;
     }
 
@@ -33,7 +41,10 @@ public class FaultPredictionExecutionOrchestrator {
         if (context == null) return;
         try {
             // 输入提供器负责资源校验、历史窗口查询和模型请求组装。
-            FaultPredictionInput input = inputProvider.load(context.task(), context.record());
+            AiModel model = context.task().getModelId() == null ? null : modelMapper.selectById(context.task().getModelId());
+            FaultPredictionInput input = model != null && AtDemoConstants.MODEL_CODE.equals(model.getModelCode())
+                ? atInputProvider.load(context.task(), context.record())
+                : inputProvider.load(context.task(), context.record());
             // 模型服务不可用时仅重试可恢复的 503，最终失败仍由状态服务记录。
             TimeSeriesInferenceResponse response = predictWithRetry(input.request());
             stateService.complete(context, input, response);

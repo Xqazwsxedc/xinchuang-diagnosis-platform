@@ -7,7 +7,9 @@ import static org.mockito.Mockito.when;
 
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionExecutionStateService.ExecutionContext;
 import com.xinchuang.diagnosis.ai.entity.AiTask;
+import com.xinchuang.diagnosis.ai.entity.AiModel;
 import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
+import com.xinchuang.diagnosis.ai.mapper.AiModelMapper;
 import com.xinchuang.diagnosis.common.exception.BusinessException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,11 +24,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class FaultPredictionExecutionOrchestratorTest {
     @Mock private FaultPredictionExecutionStateService stateService;
     @Mock private PrometheusFaultPredictionInputProvider inputProvider;
+    @Mock private AtDemoFaultPredictionInputProvider atInputProvider;
+    @Mock private AiModelMapper modelMapper;
     @Mock private FaultPredictionEngine engine;
     private FaultPredictionExecutionOrchestrator orchestrator;
 
     @BeforeEach
-    void setUp() { orchestrator = new FaultPredictionExecutionOrchestrator(stateService, inputProvider, engine); }
+    void setUp() { orchestrator = new FaultPredictionExecutionOrchestrator(stateService, inputProvider, atInputProvider, modelMapper, engine); }
 
     @Test
     void retriesTemporaryEngineFailureAndCompletesExecution() {
@@ -56,6 +60,26 @@ class FaultPredictionExecutionOrchestratorTest {
 
         verify(stateService).fail(2L, "没有指标数据");
         verify(engine, times(0)).predict(any());
+    }
+
+    @Test
+    void recordsAtServiceOfflineWithoutCompletingExecution() {
+        ExecutionContext context = context();
+        context.task().setModelId(9L);
+        AiModel model = new AiModel();
+        model.setModelCode(AtDemoConstants.MODEL_CODE);
+        FaultPredictionInput input = input();
+        input.request().setModelCode(AtDemoConstants.MODEL_CODE);
+        when(stateService.claim(3L)).thenReturn(context);
+        when(modelMapper.selectById(9L)).thenReturn(model);
+        when(atInputProvider.load(context.task(), context.record())).thenReturn(input);
+        when(engine.predict(input.request())).thenThrow(new BusinessException(503, "BentoML时序模型服务不可用"));
+
+        orchestrator.execute(3L);
+
+        verify(engine, times(3)).predict(input.request());
+        verify(stateService).fail(3L, "BentoML时序模型服务不可用");
+        verify(stateService, times(0)).complete(any(), any(), any());
     }
 
     private ExecutionContext context() {

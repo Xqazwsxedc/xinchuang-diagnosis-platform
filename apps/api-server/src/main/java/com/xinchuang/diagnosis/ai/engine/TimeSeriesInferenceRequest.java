@@ -20,7 +20,7 @@ public class TimeSeriesInferenceRequest {
     @Size(min = 3, max = 20000, message = "时间点数量必须在3到20000之间")
     private List<@NotNull(message = "时间戳不能为空") Long> timestamps;
     @NotEmpty(message = "时序特征不能为空")
-    @Size(max = 22, message = "时序特征不能超过22项")
+    @Size(max = 38, message = "时序特征不能超过38项")
     private Map<@NotBlank(message = "指标编码不能为空") String,
         List<@NotNull(message = "指标值不能为空") Double>> features = new LinkedHashMap<>();
     @NotNull(message = "异常阈值不能为空")

@@ -11,6 +11,8 @@ public class TimeSeriesInferenceResponse {
     private String modelVersion;
     private Integer pointCount;
     private List<AnomalyPoint> anomalies = new ArrayList<>();
+    private List<Double> scores;
+    private Double scoreThreshold;
 
     public String getContractVersion() { return contractVersion; }
     public void setContractVersion(String contractVersion) { this.contractVersion = contractVersion; }
@@ -26,6 +28,10 @@ public class TimeSeriesInferenceResponse {
     public void setPointCount(Integer pointCount) { this.pointCount = pointCount; }
     public List<AnomalyPoint> getAnomalies() { return anomalies; }
     public void setAnomalies(List<AnomalyPoint> anomalies) { this.anomalies = anomalies; }
+    public List<Double> getScores() { return scores; }
+    public void setScores(List<Double> scores) { this.scores = scores; }
+    public Double getScoreThreshold() { return scoreThreshold; }
+    public void setScoreThreshold(Double scoreThreshold) { this.scoreThreshold = scoreThreshold; }
 
     public static class AnomalyPoint {
         private String metricCode;

@@ -8,6 +8,7 @@ import com.xinchuang.diagnosis.ai.dto.ResultHandleRequest;
 import com.xinchuang.diagnosis.ai.dto.TaskExecuteRequest;
 import com.xinchuang.diagnosis.ai.entity.AiModel;
 import com.xinchuang.diagnosis.ai.entity.AiTask;
+import com.xinchuang.diagnosis.ai.engine.AtDemoConstants;
 import com.xinchuang.diagnosis.ai.entity.DefectReport;
 import com.xinchuang.diagnosis.ai.entity.FaultReport;
 import com.xinchuang.diagnosis.ai.entity.KnowledgeInstance;
@@ -794,7 +795,7 @@ public class AiManagementServiceImpl implements AiManagementService {
             }
         }
         if (FAULT_PREDICTION.equals(request.getTaskType())) {
-            validateFaultTaskConfiguration(request);
+            validateFaultTaskConfiguration(request, model);
         } else if (DEFECT_DETECTION.equals(request.getTaskType())) {
             validateDefectTaskConfiguration(request);
         } else if (PERFORMANCE_OPTIMIZATION.equals(request.getTaskType())) {
@@ -823,7 +824,20 @@ public class AiManagementServiceImpl implements AiManagementService {
         }
     }
 
-    private void validateFaultTaskConfiguration(AiTask request) {
+    private void validateFaultTaskConfiguration(AiTask request, AiModel model) {
+        boolean at = model != null && AtDemoConstants.MODEL_CODE.equals(model.getModelCode());
+        if (at) {
+            if (!"DB_RESOURCE".equals(request.getTargetType()) || request.getTargetId() == null
+                    || request.getTargetId() != AtDemoConstants.RESOURCE_ID
+                    || !AtDemoConstants.METRIC_CODE.equals(request.getMetricCodes())
+                    || !"[]".equals(request.getScheduleRule())) {
+                throw new BusinessException("AT任务只能使用AT数据库、固定38维数据和手动执行");
+            }
+            return;
+        }
+        if (request.getTargetId() != null && request.getTargetId() == AtDemoConstants.RESOURCE_ID) {
+            throw new BusinessException("AT数据库只能选择AT模型");
+        }
         if (!StringUtils.hasText(request.getMetricCodes())) {
             throw new BusinessException("请至少选择一个预测指标");
         }

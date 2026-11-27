@@ -56,6 +56,23 @@ class BentoMlFaultPredictionEngineTest {
         assertTrue(exception.getMessage().contains("数据点数量与时间戳不一致"));
     }
 
+    @Test
+    void routesAtToDedicatedPortAndReportsOfflineService() {
+        AiEngineProperties properties = new AiEngineProperties();
+        properties.setBaseUrl("http://127.0.0.1:3000");
+        properties.setAtBaseUrl("http://127.0.0.1:1");
+        properties.setConnectTimeout(Duration.ofSeconds(1));
+        properties.setAtReadTimeout(Duration.ofSeconds(1));
+        TimeSeriesInferenceRequest atRequest = request("at-offline");
+        atRequest.setModelCode(AtDemoConstants.MODEL_CODE);
+
+        BusinessException exception = assertThrows(BusinessException.class,
+            () -> new BentoMlFaultPredictionEngine(properties).predict(atRequest));
+
+        assertEquals(503, exception.getCode());
+        assertTrue(exception.getMessage().contains("不可用"));
+    }
+
     private HttpServer server(com.sun.net.httpserver.HttpHandler handler) throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/predict", handler);

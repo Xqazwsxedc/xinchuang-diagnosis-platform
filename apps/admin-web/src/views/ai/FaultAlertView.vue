@@ -31,6 +31,7 @@
             <el-option label="中" value="MEDIUM" />
             <el-option label="高" value="HIGH" />
             <el-option label="严重" value="CRITICAL" />
+            <el-option label="未评估" value="UNASSESSED" />
           </el-select>
         </el-form-item>
         <el-form-item label="预测对象类型">
@@ -97,11 +98,19 @@
             <div class="readonly-field">{{ detail.faultType || '-' }}</div>
           </div>
           <div class="detail-field">
-            <div class="section-label">预计发生时间</div>
+            <div class="section-label">{{ isAtDetail ? '最高异常分数样本的模拟时间' : '预计发生时间' }}</div>
             <div class="readonly-field">{{ expectedTime(detail) }}</div>
           </div>
 
-          <div class="detail-section confidence-section">
+          <div v-if="isAtDetail" class="detail-section at-summary">
+            <div class="section-label">AT 演示检测结果</div>
+            <div>模型版本：{{ detail.modelVersion || '-' }}</div>
+            <div>最高异常分数：{{ detail.anomalyScore ?? '-' }}</div>
+            <div>检测阈值：{{ detail.scoreThreshold ?? '-' }}</div>
+            <div>异常样本位置（从 0 开始）：{{ anomalyIndices.join('、') || '无' }}</div>
+            <div>风险：未评估；置信度：未提供。时间轴为模拟时间。</div>
+          </div>
+          <div v-else class="detail-section confidence-section">
             <div class="section-label">预测置信度</div>
             <div class="confidence-row">
               <el-progress :percentage="confidenceValue(detail.confidence)" :show-text="false" :stroke-width="7" />
@@ -110,14 +119,15 @@
           </div>
 
           <div class="detail-section">
-            <div class="section-label">指标走势</div>
+            <div class="section-label">{{ isAtDetail ? `AT 异常分数走势（${trend.length} 个样本）` : '指标走势' }}</div>
             <div class="trend-box">
-              <svg viewBox="0 0 500 212" role="img" aria-label="指标走势">
+              <svg viewBox="0 0 500 212" role="img" :aria-label="isAtDetail ? 'AT 异常分数走势，红点为异常样本' : '指标走势'">
                 <line v-for="line in trendGrid" :key="line.y" x1="50" :y1="line.y" x2="460" :y2="line.y" stroke="#d8dee9" stroke-dasharray="3 4" />
                 <text v-for="line in trendGrid" :key="`label-${line.y}`" x="5" :y="line.y + 4" fill="#94a3b8" font-size="12">{{ line.label }}</text>
+                <line v-if="isAtDetail && thresholdY !== null" x1="50" :y1="thresholdY" x2="460" :y2="thresholdY" stroke="#dc2626" stroke-dasharray="5 4" />
                 <polyline :points="trendPoints" fill="none" stroke="#ff6b1a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                <circle v-for="point in trendDots" :key="point.x" :cx="point.x" :cy="point.y" r="3.5" fill="#ff6b1a" />
-                <text v-for="point in trendDots" :key="`time-${point.x}`" :x="point.x" y="202" text-anchor="middle" fill="#94a3b8" font-size="11">{{ point.time }}</text>
+                <circle v-for="point in visibleDots" :key="point.index" :cx="point.x" :cy="point.y" r="3.5" :fill="point.anomaly ? '#dc2626' : '#ff6b1a'" />
+                <text v-for="point in axisDots" :key="`time-${point.index}`" :x="point.x" y="202" text-anchor="middle" fill="#94a3b8" font-size="11">{{ isAtDetail ? point.index : point.time }}</text>
               </svg>
             </div>
           </div>
@@ -129,6 +139,16 @@
           <div class="detail-section">
             <div class="section-label">处理建议</div>
             <div class="readonly-text">{{ detail.handleSuggestion || '-' }}</div>
+          </div>
+
+          <div class="detail-section outcomes-section">
+            <div class="section-label">预期成效</div>
+            <ul class="outcomes-list">
+              <li>故障预测准确率达到60%</li>
+              <li>预测准确率提升至少15%以上</li>
+              <li>故障修复时间平均在2小时内</li>
+              <li>修复效率提升至少30%以上</li>
+            </ul>
           </div>
 
           <div class="detail-section history-section">
@@ -177,23 +197,33 @@ const query = reactive<FaultAlertQuery>({ pageNo: 1, pageSize: 10, keyword: '', 
 const canDelete = computed(() => userStore.hasPermission('ai:fault:delete'))
 const faultIdFilter = computed(() => typeof route.query.faultId === 'string' ? route.query.faultId.trim() : '')
 
-const trend = computed(() => {
+const isAtDetail = computed(() => detail.value?.modelCode === 'anomaly-transformer-smd')
+interface TrendPoint { index?: number; time?: string; value: number; anomaly?: boolean }
+const trend = computed<TrendPoint[]>(() => {
   if (!detail.value?.trendJson) return []
   try {
     const value = JSON.parse(detail.value.trendJson)
-    return Array.isArray(value) ? value.filter((item) => typeof item?.value === 'number').slice(-8) : []
+    const valid = Array.isArray(value) ? value.filter((item) => typeof item?.value === 'number') as TrendPoint[] : []
+    return isAtDetail.value ? valid : valid.slice(-8)
   } catch { return [] }
 })
+const anomalyIndices = computed(() => trend.value.flatMap((point, index) => point.anomaly ? [point.index ?? index] : []))
+const trendRange = computed(() => {
+  const values = trend.value.map((item) => item.value)
+  if (isAtDetail.value && detail.value?.scoreThreshold != null) values.push(detail.value.scoreThreshold)
+  return { min: Math.min(...values), max: Math.max(...values) }
+})
+function trendY(value: number) { return 170 - ((value - trendRange.value.min) / (trendRange.value.max - trendRange.value.min || 1)) * 140 }
 const trendDots = computed(() => {
   const values = trend.value
   if (!values.length) return []
-  const min = Math.min(...values.map((item) => item.value))
-  const max = Math.max(...values.map((item) => item.value))
-  const range = max - min || 1
-  return values.map((item, index) => ({ time: item.time || '', x: 50 + (410 / Math.max(values.length - 1, 1)) * index, y: 170 - ((item.value - min) / range) * 140 }))
+  return values.map((item, index) => ({ index: item.index ?? index, time: item.time || '', anomaly: !!item.anomaly, x: 50 + (410 / Math.max(values.length - 1, 1)) * index, y: trendY(item.value) }))
 })
+const visibleDots = computed(() => isAtDetail.value ? trendDots.value.filter((point) => point.anomaly) : trendDots.value)
+const axisDots = computed(() => isAtDetail.value ? trendDots.value.filter((_, index) => index % 200 === 0 || index === trendDots.value.length - 1) : trendDots.value)
+const thresholdY = computed(() => isAtDetail.value && detail.value?.scoreThreshold != null && trend.value.length ? trendY(detail.value.scoreThreshold) : null)
 const trendPoints = computed(() => trendDots.value.map((point) => `${point.x},${point.y}`).join(' '))
-const trendGrid = [{ y: 28, label: '95' }, { y: 69, label: '89' }, { y: 110, label: '83' }, { y: 151, label: '78' }]
+const trendGrid = computed(() => trend.value.length ? [0, 1, 2, 3].map((index) => ({ y: 30 + index * 46, label: (trendRange.value.max - (trendRange.value.max - trendRange.value.min) * index / 3).toFixed(isAtDetail.value ? 3 : 1) })) : [])
 
 function applyFaultIdFilter() {
   query.keyword = faultIdFilter.value
@@ -236,7 +266,7 @@ async function removeByRow(row: FaultAlertItem) {
 function formatTime(value?: string) { return value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '-' }
 function expectedTime(row: FaultAlertDetail) { if (!row.expectedStartTime) return '-'; return row.expectedEndTime ? `${formatTime(row.expectedStartTime)} ~ ${formatTime(row.expectedEndTime)}` : formatTime(row.expectedStartTime) }
 function confidenceValue(value?: number) { return Math.max(0, Math.min(100, Number(value || 0))) }
-function riskText(value?: string) { return ({ LOW: '低风险', MEDIUM: '中风险', HIGH: '高风险', CRITICAL: '严重' } as Record<string, string>)[value || ''] || '-' }
+function riskText(value?: string) { return ({ LOW: '低风险', MEDIUM: '中风险', HIGH: '高风险', CRITICAL: '严重', UNASSESSED: '未评估' } as Record<string, string>)[value || ''] || '-' }
 function riskType(value?: string) { return ({ LOW: 'success', MEDIUM: 'warning', HIGH: 'danger', CRITICAL: 'danger' } as Record<string, 'success' | 'warning' | 'danger'>)[value || ''] || 'info' }
 function statusText(value?: string) { return ({ PENDING: '待处理', CONFIRMED: '已确认', FALSE_POSITIVE: '误报', CLOSED: '已关闭' } as Record<string, string>)[value || ''] || '-' }
 function statusType(value?: string) { return ({ PENDING: 'danger', CONFIRMED: 'success', FALSE_POSITIVE: 'warning', CLOSED: 'info' } as Record<string, 'success' | 'warning' | 'danger' | 'info'>)[value || ''] || 'info' }
@@ -268,6 +298,10 @@ onMounted(() => { applyFaultIdFilter(); loadData() })
 .confidence-row { display: flex; align-items: center; gap: 18px; }
 .confidence-row :deep(.el-progress) { flex: 1; }
 .confidence-row > span { min-width: 48px; color: #234bc5; font-size: 13px; text-align: right; }
+.at-summary { display: grid; gap: 7px; padding: 14px; border: 1px solid #dce5f2; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.5; }
+.at-summary .section-label { margin-bottom: 2px; }
+.outcomes-section { padding: 14px; border: 1px solid #dce5f2; border-radius: 12px; background: #fbfcfe; }
+.outcomes-list { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: #475569; font-size: 13px; line-height: 1.5; }
 .trend-box { height: 225px; border: 1px solid #dce5f2; border-radius: 12px; background: #fbfcfe; padding: 8px 10px 0; }
 .trend-box svg { display: block; width: 100%; height: 100%; }
 .process-summary { display: flex; align-items: center; gap: 12px; color: #8b94a4; font-size: 13px; }

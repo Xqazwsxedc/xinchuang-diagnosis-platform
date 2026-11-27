@@ -1,6 +1,9 @@
 bentoml>=1.4,<2
 pydantic>=2.10,<3
 sqlglot>=26,<31
+numpy>=1.26,<3
+torch>=2.3
+pymysql>=1.1,<2
 # Qwen runtime dependencies (install in the model host):
 # torch>=2.3
 # transformers>=4.45

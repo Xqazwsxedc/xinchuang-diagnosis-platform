@@ -42,6 +42,10 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
         new SchemaChange("ledger_db_resource", "monitor_status", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_status VARCHAR(32) NOT NULL DEFAULT 'PENDING' COMMENT '监控可用状态'"),
         new SchemaChange("ledger_db_resource", "monitor_message", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_message VARCHAR(500) NULL COMMENT '监控接入说明或失败原因'"),
         new SchemaChange("ledger_db_resource", "monitor_last_checked_at", "ALTER TABLE ledger_db_resource ADD COLUMN monitor_last_checked_at DATETIME NULL COMMENT '最近监控校验时间'"),
+        new SchemaChange("fault_report", "model_code", "ALTER TABLE fault_report ADD COLUMN model_code VARCHAR(100) NULL COMMENT '产生结果的模型编码'"),
+        new SchemaChange("fault_report", "model_version", "ALTER TABLE fault_report ADD COLUMN model_version VARCHAR(100) NULL COMMENT '产生结果的模型版本'"),
+        new SchemaChange("fault_report", "anomaly_score", "ALTER TABLE fault_report ADD COLUMN anomaly_score DOUBLE NULL COMMENT 'AT最高异常分数'"),
+        new SchemaChange("fault_report", "score_threshold", "ALTER TABLE fault_report ADD COLUMN score_threshold DOUBLE NULL COMMENT 'AT异常分数阈值'"),
         new SchemaChange("opt_report", "capture_record_id", "ALTER TABLE opt_report ADD COLUMN capture_record_id BIGINT NULL COMMENT 'SQL采集快照ID'"),
         new SchemaChange("opt_report", "diagnosis_code", "ALTER TABLE opt_report ADD COLUMN diagnosis_code VARCHAR(64) NULL COMMENT '规则诊断编码'"),
         new SchemaChange("opt_report", "evidence_json", "ALTER TABLE opt_report ADD COLUMN evidence_json TEXT NULL COMMENT '规则证据JSON'"),
@@ -67,6 +71,7 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         SCHEMA_CHANGES.forEach(this::addColumnIfMissing);
         widenDiagnosisCodeColumnIfNeeded();
+        widenFaultTrendColumnIfNeeded();
     }
 
     private void addColumnIfMissing(SchemaChange change) {
@@ -91,6 +96,15 @@ public class SystemSchemaCompatibilityInitializer implements ApplicationRunner {
         );
         if (length != null && length < DIAGNOSIS_CODE_MAX_LENGTH) {
             jdbcTemplate.execute("ALTER TABLE opt_report MODIFY COLUMN diagnosis_code VARCHAR(512) NULL COMMENT '规则诊断编码'");
+        }
+    }
+
+    private void widenFaultTrendColumnIfNeeded() {
+        String dataType = jdbcTemplate.queryForObject(
+            "SELECT DATA_TYPE FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?",
+            String.class, "fault_report", "trend_json");
+        if ("text".equalsIgnoreCase(dataType)) {
+            jdbcTemplate.execute("ALTER TABLE fault_report MODIFY COLUMN trend_json MEDIUMTEXT NULL COMMENT '指标趋势JSON（支持AT完整1000点曲线）'");
         }
     }
 

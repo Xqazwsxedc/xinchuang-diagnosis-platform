@@ -38,3 +38,14 @@ deploy/windows/packages/
 # Linux MySQL monitoring installation package secrets
 deploy/monitoring/mysql-node/.env
 deploy/monitoring/mysql-node/secrets/my.cnf
+
+# Large local artifacts / generated data (never commit)
+Model/
+tools/
+.pack-test/
+.pack-verify/
+*.zip
+*.pth
+mvp/backend/.venv*/
+mvp/frontend/node_modules/
+apps/model-server/checkpoints/

@@ -1,0 +1,11 @@
+{
+  "modelType": "tcn-autoencoder",
+  "featureCount": 5,
+  "windowSize": 64,
+  "hiddenChannels": 32,
+  "stride": 4,
+  "seed": 20261014,
+  "normalOnly": true,
+  "device": "cuda",
+  "torchVersion": "2.10.0+cu128"
+}

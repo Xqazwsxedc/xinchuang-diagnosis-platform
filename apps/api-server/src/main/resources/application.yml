@@ -74,6 +74,8 @@ ai:
       base-url: ${AI_ENGINE_BENTOML_BASE_URL:http://127.0.0.1:3000}
       connect-timeout: ${AI_ENGINE_BENTOML_CONNECT_TIMEOUT:3s}
       read-timeout: ${AI_ENGINE_BENTOML_READ_TIMEOUT:30s}
+      at-base-url: ${AI_ENGINE_AT_BASE_URL:http://127.0.0.1:3001}
+      at-read-timeout: ${AI_ENGINE_AT_READ_TIMEOUT:120s}
     sql-optimization:
       enabled: ${AI_ENGINE_SQL_OPTIMIZATION_ENABLED:true}
       base-url: ${AI_ENGINE_SQL_OPTIMIZATION_BASE_URL:http://127.0.0.1:3000}

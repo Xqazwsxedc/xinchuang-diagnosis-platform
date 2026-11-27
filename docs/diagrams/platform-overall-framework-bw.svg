@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980">
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
+      <path d="M0,0 L12,4 L0,8 Z" fill="#222"/>
+    </marker>
+    <style>
+      .title{font:700 34px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#111}
+      .subtitle{font:18px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#555}
+      .group{font:700 22px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#111}
+      .node{font:700 22px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#111}
+      .detail{font:16px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#444}
+      .label{font:15px 'Microsoft YaHei','DengXian',Arial,sans-serif;fill:#333}
+    </style>
+  </defs>
+  <rect width="1600" height="980" fill="#fff"/>
+  <text x="70" y="60" class="title">信创数据库智能故障诊断及修复平台总体框架</text>
+
+  <rect x="60" y="135" width="1480" height="125" rx="8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+  <text x="95" y="178" class="group">访问入口</text>
+  <rect x="300" y="155" width="250" height="80" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="425" y="190" text-anchor="middle" class="node">平台用户</text>
+  <rect x="670" y="155" width="360" height="80" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="850" y="190" text-anchor="middle" class="node">Vue 3 管理端</text>
+  <line x1="550" y1="195" x2="670" y2="195" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="310" width="720" height="440" rx="8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+  <text x="95" y="355" class="group">平台服务层 Spring Boot 3</text>
+  <rect x="100" y="390" width="200" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="200" y="425" text-anchor="middle" class="node">认证与权限</text>
+  <rect x="330" y="390" width="200" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="430" y="425" text-anchor="middle" class="node">数据台账</text>
+  <rect x="560" y="390" width="180" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="650" y="425" text-anchor="middle" class="node">数据大屏</text>
+  <rect x="100" y="555" width="200" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="200" y="590" text-anchor="middle" class="node">AI 任务</text>
+  <rect x="330" y="555" width="200" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="430" y="590" text-anchor="middle" class="node">执行编排</text>
+  <rect x="560" y="555" width="180" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="650" y="590" text-anchor="middle" class="node">结果管理</text>
+  <line x1="200" y1="495" x2="200" y2="555" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="300" y1="607" x2="330" y2="607" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="530" y1="607" x2="560" y2="607" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="300" y1="442" x2="330" y2="442" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="530" y1="442" x2="560" y2="442" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="850" y1="235" x2="430" y2="390" stroke="#222" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <rect x="830" y="310" width="710" height="440" rx="8" fill="#fff" stroke="#222" stroke-width="2.5"/>
+  <text x="865" y="355" class="group">数据与模型支撑层</text>
+  <rect x="870" y="390" width="220" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="980" y="425" text-anchor="middle" class="node">Prometheus</text>
+  <rect x="1140" y="390" width="330" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="1305" y="425" text-anchor="middle" class="node">BentoML 时序模型服务</text>
+  <rect x="870" y="555" width="220" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="980" y="590" text-anchor="middle" class="node">MySQL</text>
+  <rect x="1140" y="555" width="330" height="105" rx="5" fill="#fff" stroke="#222" stroke-width="2"/>
+  <text x="1305" y="590" text-anchor="middle" class="node">日志与审计</text>
+  <line x1="740" y1="442" x2="870" y2="442" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="740" y1="607" x2="870" y2="607" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1090" y1="442" x2="1140" y2="442" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="1090" y1="607" x2="1140" y2="607" stroke="#222" stroke-width="2" marker-end="url(#arrow)"/>
+
+</svg>

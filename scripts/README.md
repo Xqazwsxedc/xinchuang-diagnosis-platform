@@ -11,6 +11,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\dev-all.ps1
 ```
 
 也可以直接双击项目根目录 `start-all.bat`。
+此脚本会同时启动 3000 端口的 Z-Score／SQL 服务和 3001 端口的 AT 服务。只启动 API 与页面时可加 `-NoModels`。AT 数据初始化和许可说明见 `apps/model-server/AT_DEMO.md`。
 
 启动后端：
 

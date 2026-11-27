@@ -23,6 +23,10 @@ public class FaultReport extends BaseEntity {
     private String forecastDescription;
     private String handleSuggestion;
     private String trendJson;
+    private String modelCode;
+    private String modelVersion;
+    private Double anomalyScore;
+    private Double scoreThreshold;
     private String processStatus;
     private Long handledBy;
     private LocalDateTime handledAt;
@@ -59,6 +63,14 @@ public class FaultReport extends BaseEntity {
     public void setHandleSuggestion(String handleSuggestion) { this.handleSuggestion = handleSuggestion; }
     public String getTrendJson() { return trendJson; }
     public void setTrendJson(String trendJson) { this.trendJson = trendJson; }
+    public String getModelCode() { return modelCode; }
+    public void setModelCode(String modelCode) { this.modelCode = modelCode; }
+    public String getModelVersion() { return modelVersion; }
+    public void setModelVersion(String modelVersion) { this.modelVersion = modelVersion; }
+    public Double getAnomalyScore() { return anomalyScore; }
+    public void setAnomalyScore(Double anomalyScore) { this.anomalyScore = anomalyScore; }
+    public Double getScoreThreshold() { return scoreThreshold; }
+    public void setScoreThreshold(Double scoreThreshold) { this.scoreThreshold = scoreThreshold; }
     public String getProcessStatus() { return processStatus; }
     public void setProcessStatus(String processStatus) { this.processStatus = processStatus; }
     public Long getHandledBy() { return handledBy; }

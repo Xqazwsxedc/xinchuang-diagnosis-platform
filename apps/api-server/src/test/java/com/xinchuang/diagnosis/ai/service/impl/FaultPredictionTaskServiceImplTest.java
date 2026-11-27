@@ -16,6 +16,7 @@ import com.xinchuang.diagnosis.ai.entity.AiTask;
 import com.xinchuang.diagnosis.ai.entity.TaskExecRecord;
 import com.xinchuang.diagnosis.ai.engine.FaultPredictionMetricRegistry;
 import com.xinchuang.diagnosis.ai.mapper.FaultReportMapper;
+import com.xinchuang.diagnosis.ai.mapper.AiModelMapper;
 import com.xinchuang.diagnosis.ai.mapper.TaskExecRecordMapper;
 import com.xinchuang.diagnosis.ai.service.AiManagementService;
 import com.xinchuang.diagnosis.common.exception.BusinessException;
@@ -38,12 +39,13 @@ class FaultPredictionTaskServiceImplTest {
     @Mock private AiManagementService aiManagementService;
     @Mock private TaskExecRecordMapper taskExecRecordMapper;
     @Mock private FaultReportMapper faultReportMapper;
+    @Mock private AiModelMapper modelMapper;
     @Mock private ApplicationEventPublisher eventPublisher;
     private FaultPredictionTaskServiceImpl service;
 
     @BeforeEach
     void setUp() { service = new FaultPredictionTaskServiceImpl(aiManagementService, taskExecRecordMapper, faultReportMapper,
-        new ObjectMapper(), new FaultPredictionMetricRegistry(), eventPublisher); }
+        new ObjectMapper(), new FaultPredictionMetricRegistry(), modelMapper, eventPublisher); }
 
     @Test
     /** AI 引擎回调不能修改其他任务所属的执行记录。 */
