@@ -10,13 +10,13 @@
         <el-form-item label="任务名称"><el-input v-model="query.keyword" clearable placeholder="任务名称" /></el-form-item>
         <el-form-item label="创建者"><el-input v-model="query.creatorName" clearable placeholder="创建者" /></el-form-item>
         <el-form-item label="创建日期"><el-date-picker v-model="query.createdDate" type="date" value-format="YYYY-MM-DD" clearable placeholder="请选择日期" /></el-form-item>
-        <el-form-item label="AI检测模型"><el-select v-model="query.modelId" clearable placeholder="全部"><el-option v-for="item in models" :key="item.id" :label="item.modelName" :value="item.id" /></el-select></el-form-item>
+        <el-form-item label="AI检测模型"><el-select v-model="query.modelId" class="model-filter" clearable placeholder="全部"><el-option v-for="item in models" :key="item.id" :label="item.modelName" :value="item.id" /></el-select></el-form-item>
         <el-form-item><el-button type="primary" :icon="Search" @click="search">查询</el-button><el-button :icon="RefreshLeft" @click="reset">重置</el-button></el-form-item>
       </el-form>
     </el-card>
 
     <el-card shadow="never">
-      <el-table v-loading="loading" :data="records" stripe row-key="id" empty-text="暂无数据">
+      <el-table class="ai-module-table" v-loading="loading" :data="records" stripe row-key="id" empty-text="暂无数据">
         <el-table-column prop="taskName" label="任务名称" min-width="210" show-overflow-tooltip />
         <el-table-column prop="creatorName" label="创建者" width="120"><template #default="{ row }">{{ row.creatorName || '-' }}</template></el-table-column>
         <el-table-column prop="createdAt" label="创建时间" width="175"><template #default="{ row }">{{ formatTime(row.createdAt) }}</template></el-table-column>
@@ -24,12 +24,14 @@
         <el-table-column prop="modelNameSnapshot" label="AI检测模型" min-width="170" show-overflow-tooltip />
         <el-table-column prop="lastExecTime" label="上一次检测时间" width="175"><template #default="{ row }">{{ formatTime(row.lastExecTime) }}</template></el-table-column>
         <el-table-column label="任务次数 / 缺陷数量" width="160"><template #default="{ row }">{{ row.executionCount || 0 }} / {{ row.resultCount || 0 }}</template></el-table-column>
-        <el-table-column label="操作" width="290" fixed="right">
+        <el-table-column label="操作" width="300" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link :icon="View" @click="openDetail(row)">查看</el-button>
-            <el-button v-if="canUpdate" type="primary" link :icon="Edit" @click="openEdit(row)">编辑</el-button>
-            <el-button v-if="canExecute" type="success" link :icon="VideoPlay" @click="execute(row)">立即检测</el-button>
-            <el-button v-if="canDelete" type="danger" link :icon="Delete" @click="remove(row)">删除</el-button>
+            <div class="ai-task-actions">
+              <el-button type="primary" link :icon="View" @click="openDetail(row)">查看</el-button>
+              <el-button v-if="canUpdate" type="primary" link :icon="Edit" @click="openEdit(row)">编辑</el-button>
+              <el-button v-if="canExecute" type="success" link :icon="VideoPlay" @click="execute(row)">立即检测</el-button>
+              <el-button v-if="canDelete" type="danger" link :icon="Delete" @click="remove(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -113,4 +115,7 @@ loadOptions().then(load)
 
 <style scoped>
 .task-page{min-width:0}.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.page-header h1{margin:0;font-size:22px;color:#1f2937;font-weight:600}.filter-card{margin-bottom:16px;border-radius:8px}.table-footer{display:flex;justify-content:flex-end;padding:16px 0 0}.target-row{display:flex;gap:10px;width:100%}.target-row>*:first-child{width:34%}.target-row>*:last-child{flex:1}.model-tip,.schedule-label{margin-top:6px;color:#94a3b8;font-size:12px;line-height:20px}.schedule-form-item{width:100%}.schedule-form-item:deep(.el-form-item__content){display:block;width:100%;min-width:0}.schedule-label,.schedule-row,.schedule-builder{box-sizing:border-box;width:100%}.schedule-row{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding:11px 12px;border:1px solid #bfd0fb;border-radius:10px;background:#f5f8ff;color:#1f2937}.schedule-row span{display:flex;align-items:center;gap:8px;font-size:13px;min-width:0}.schedule-builder{display:grid;gap:14px;margin-top:14px;padding:14px;border:1px solid #dbe4f5;border-radius:10px;background:#fbfcff}.schedule-builder-title{font-size:14px;font-weight:600;color:#334155}.schedule-field{display:grid;gap:8px;color:#334155;font-size:13px;font-weight:600;width:100%}.schedule-field input{box-sizing:border-box;width:100%;height:36px;padding:0 12px;border:1px solid #d7e1f1;border-radius:10px;background:#fff;color:#334155}.schedule-field:deep(.el-select){width:100%}.repeat-type-control{display:flex;width:100%}.repeat-type-control:deep(.el-radio-button){flex:1}.repeat-type-control:deep(.el-radio-button__inner){width:100%;border-radius:10px!important;box-shadow:none}.repeat-type-control:deep(.el-radio-button:first-child .el-radio-button__inner){border-left:1px solid #d7e1f1}.week-days{display:flex;flex-wrap:wrap;gap:10px;margin:0}.add-schedule-button{width:100%;margin-top:2px}.detail-drawer:deep(.el-drawer__body){padding:0 22px 88px;overflow-y:auto}.detail-drawer:deep(.el-drawer__footer){position:absolute;right:0;bottom:0;left:0;z-index:2;padding:16px 22px;background:#fff;border-top:1px solid #e8edf5}.detail-form{padding-top:4px}.detail-field{display:grid;gap:10px;margin-bottom:23px}.detail-field label{font-size:14px;line-height:20px;font-weight:600;color:#1f2937}.detail-field:deep(.el-input__wrapper){min-height:42px;padding:1px 14px;border:1px solid #dce5f4;border-radius:12px;background:#fbfcfe;box-shadow:none}.detail-field:deep(.el-input.is-disabled .el-input__inner){color:#7b8799;-webkit-text-fill-color:#7b8799}.schedule-detail-field{margin-bottom:0}.detail-schedule-list{display:grid;gap:8px}.detail-schedule-row{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 14px;border:1px solid #dce5f4;border-radius:12px;background:#fbfcfe;color:#334155;font-size:13px}.detail-schedule-row .el-icon{color:#2459d6}.drawer-footer{display:flex;justify-content:flex-end;gap:12px}.drawer-footer:deep(.el-button--primary){min-width:70px;border-radius:12px}@media(max-width:720px){.target-row{flex-direction:column}.target-row>*:first-child{width:100%}}
+.model-filter {
+  width: 260px;
+}
 </style>

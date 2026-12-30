@@ -23,12 +23,11 @@ import {
   Warning
 } from '@element-plus/icons-vue'
 import type { AuthMenuItem } from '@/api/modules/auth'
+import { getVisibleMenus } from '@/utils/navigation'
 
 const props = defineProps<{ menu: AuthMenuItem }>()
 
-const visibleChildren = computed(() =>
-  (props.menu.children || []).filter((item) => item.menuType === 'MENU' && item.visible === 1 && item.status === 'ENABLED')
-)
+const visibleChildren = computed(() => getVisibleMenus(props.menu.children))
 
 const iconMap = {
   Coin,

@@ -16,8 +16,8 @@
     </el-card>
 
     <el-card shadow="never" class="table-card">
-      <el-table v-loading="loading" :data="records" stripe row-key="id" empty-text="暂无数据">
-        <el-table-column prop="knowledgeCode" label="知识ID" width="150" />
+      <el-table class="ai-module-table" v-loading="loading" :data="records" stripe row-key="id" empty-text="暂无数据">
+        <el-table-column prop="knowledgeCode" label="知识ID" min-width="250" show-overflow-tooltip />
         <el-table-column prop="knowledgeName" label="知识名称" min-width="300" show-overflow-tooltip />
         <el-table-column prop="creatorName" label="创建者" width="140"><template #default="{ row }">{{ row.creatorName || '-' }}</template></el-table-column>
         <el-table-column prop="createdAt" label="创建时间" width="180"><template #default="{ row }">{{ formatTime(row.createdAt) }}</template></el-table-column>

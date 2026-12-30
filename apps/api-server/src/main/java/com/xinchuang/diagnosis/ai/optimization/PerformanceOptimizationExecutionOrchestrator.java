@@ -104,7 +104,10 @@ public class PerformanceOptimizationExecutionOrchestrator {
         report.setTargetId(context.task().getTargetId());
         report.setTargetNameSnapshot(context.task().getTargetNameSnapshot());
         report.setOptimizationType(model == null ? "SQL_DIAGNOSIS" : model.optimizationType());
-        report.setOptimizationProblem(evidence.isEmpty() ? "SQL样本已采集，未命中第一版高风险规则" : evidence.stream().map(OptimizationEvidence::message).collect(Collectors.joining("；")));
+        String finding = evidence.isEmpty() ? "SQL样本已采集，未命中第一版高风险规则"
+            : evidence.stream().map(OptimizationEvidence::message).collect(Collectors.joining("；"));
+        Object caseName = optimizationContext.get("caseName");
+        report.setOptimizationProblem(caseName instanceof String name && !name.isBlank() ? name + "：" + finding : finding);
         report.setSqlText(capture.getSqlText());
         report.setSqlFingerprint(capture.getSqlFingerprint());
         report.setExecutionPlanJson(capture.getExplainJson());
@@ -115,7 +118,9 @@ public class PerformanceOptimizationExecutionOrchestrator {
                 : "Qwen 模型服务不可用，系统已降级为规则诊断。原因：" + modelFailureMessage);
         report.setConfidence(model == null ? BigDecimal.valueOf(evidence.isEmpty() ? 45 : 72) : BigDecimal.valueOf(model.confidence() * 100));
         report.setProcessStatus("PENDING");
-        report.setExecuteResult("本建议未在目标数据库执行，仅基于采集样本和执行计划生成。");
+        report.setExecuteResult(Boolean.TRUE.equals(optimizationContext.get("demo"))
+            ? "本建议基于合成 SQL、执行计划和指标生成，未经真实电网数据库实测。"
+            : "本建议未在目标数据库执行，仅基于采集样本和执行计划生成。");
         report.setBeforeMetricsJson(report.getSlowSqlMetricsJson());
         report.setCaptureRecordId(capture.getId());
         report.setDiagnosisCode(evidence.isEmpty() ? "NO_RULE_HIT" : evidence.stream().map(OptimizationEvidence::diagnosisCode).collect(Collectors.joining(",")));

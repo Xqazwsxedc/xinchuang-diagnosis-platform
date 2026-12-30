@@ -70,22 +70,19 @@ INSERT IGNORE INTO kb_instance
 (id, knowledge_code, knowledge_name, knowledge_type, knowledge_content, attachment_names, source_type, status, version, created_at, updated_at, deleted)
 VALUES
 (1900000000000003101, 'DEMO-FAULT-KB-001', '演示-数据库连接池耗尽风险知识', 'FAULT', '本条为演示数据。适用对象：核心业务系统；样例现象：连接池使用率超过 90%，等待线程持续上升；建议：排查长连接、释放异常空闲连接、临时扩容连接池。', '演示附件-连接池风险说明.pdf', 'MANUAL', 'ENABLED', 1, NOW(), NOW(), 0),
-(1900000000000003102, 'DEMO-DEFECT-KB-001', '演示-慢 SQL 索引缺失缺陷知识', 'DEFECT', '本条为演示数据。适用对象：财务管理系统；样例现象：高频查询出现全表扫描；建议：补充组合索引，复核查询条件选择性。', '演示附件-慢SQL缺陷样例.docx', 'MANUAL', 'ENABLED', 1, NOW(), NOW(), 0),
-(1900000000000003103, 'DEMO-OPT-KB-001', '演示-SQL 执行计划优化知识', 'OPTIMIZATION', '本条为演示数据。适用对象：分布式数据库；样例问题：执行计划未命中索引；建议：更新统计信息、调整索引、拆分大事务。', '演示附件-执行计划优化.xlsx', 'MANUAL', 'ENABLED', 1, NOW(), NOW(), 0);
+(1900000000000003102, 'DEMO-DEFECT-KB-001', '演示-慢 SQL 索引缺失缺陷知识', 'DEFECT', '本条为演示数据。适用对象：财务管理系统；样例现象：高频查询出现全表扫描；建议：补充组合索引，复核查询条件选择性。', '演示附件-慢SQL缺陷样例.docx', 'MANUAL', 'ENABLED', 1, NOW(), NOW(), 0);
 
 INSERT IGNORE INTO ai_task
 (id, task_code, task_name, task_type, model_id, model_name_snapshot, target_type, target_id, target_name_snapshot, metric_codes, param_json, schedule_rule, status, last_exec_time, next_exec_time, execution_count, result_count, created_at, updated_at, deleted)
 VALUES
 (1900000000000003201, 'DEMO-FAULT-TASK-001', '演示-核心业务系统故障预测任务', 'FAULT_PREDICTION', 1900000000000003001, '演示-故障预测轻量模型', 'BUSINESS_SYSTEM', 1900000000000000101, '核心业务系统', 'CPU,内存,数据库连接数,SQL响应时长,锁等待次数', '{"demo":true,"note":"本条为演示数据"}', '[{"time":"08:00","repeatType":"daily","weekDays":[],"predictionWindowHours":4,"demo":true}]', 'ENABLED', NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 3, 2, NOW(), NOW(), 0),
-(1900000000000003202, 'DEMO-DEFECT-TASK-001', '演示-财务系统缺陷检测任务', 'DEFECT_DETECTION', 1900000000000003002, '演示-缺陷检测规则模型', 'BUSINESS_SYSTEM', 1900000000000000102, '财务管理系统', '慢SQL数量,锁等待次数,索引命中率', '{"demo":true,"note":"本条为演示数据"}', '[{"time":"12:00","repeatType":"daily","demo":true}]', 'ENABLED', NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 2, 2, NOW(), NOW(), 0),
-(1900000000000003203, 'OPT-TASK-001', '分布式数据库性能优化任务', 'PERFORMANCE_OPTIMIZATION', 1900000000000003003, 'Qwen/Qwen2.5-Coder-3B-Instruct', 'DB_RESOURCE', 1900000000000000002, '分布式数据库-02 (192.168.1.11)', 'SQL响应时长,缓存命中率,磁盘IO', '{}', '[{"time":"20:00","repeatType":"daily","detectionRange":"PREVIOUS_DAY"}]', 'ENABLED', NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 2, 2, NOW(), NOW(), 0);
+(1900000000000003202, 'DEMO-DEFECT-TASK-001', '演示-财务系统缺陷检测任务', 'DEFECT_DETECTION', 1900000000000003002, '演示-缺陷检测规则模型', 'BUSINESS_SYSTEM', 1900000000000000102, '财务管理系统', '慢SQL数量,锁等待次数,索引命中率', '{"demo":true,"note":"本条为演示数据"}', '[{"time":"12:00","repeatType":"daily","demo":true}]', 'ENABLED', NOW(), DATE_ADD(NOW(), INTERVAL 1 DAY), 2, 2, NOW(), NOW(), 0);
 
 INSERT IGNORE INTO task_exec_record
 (id, task_id, task_type, task_name_snapshot, execution_status, trigger_type, start_time, end_time, result_count, error_message, created_at, updated_at, deleted)
 VALUES
 (1900000000000003301, 1900000000000003201, 'FAULT_PREDICTION', '演示-核心业务系统故障预测任务', 'SUCCESS', 'SCHEDULED', DATE_SUB(NOW(), INTERVAL 2 HOUR), DATE_SUB(NOW(), INTERVAL 119 MINUTE), 2, NULL, NOW(), NOW(), 0),
-(1900000000000003302, 1900000000000003202, 'DEFECT_DETECTION', '演示-财务系统缺陷检测任务', 'SUCCESS', 'MANUAL', DATE_SUB(NOW(), INTERVAL 3 HOUR), DATE_SUB(NOW(), INTERVAL 178 MINUTE), 2, NULL, NOW(), NOW(), 0),
-(1900000000000003303, 1900000000000003203, 'PERFORMANCE_OPTIMIZATION', '分布式数据库性能优化任务', 'SUCCESS', 'SCHEDULED', DATE_SUB(NOW(), INTERVAL 4 HOUR), DATE_SUB(NOW(), INTERVAL 238 MINUTE), 2, NULL, NOW(), NOW(), 0);
+(1900000000000003302, 1900000000000003202, 'DEFECT_DETECTION', '演示-财务系统缺陷检测任务', 'SUCCESS', 'MANUAL', DATE_SUB(NOW(), INTERVAL 3 HOUR), DATE_SUB(NOW(), INTERVAL 178 MINUTE), 2, NULL, NOW(), NOW(), 0);
 
 INSERT IGNORE INTO fault_report
 (id, report_code, task_id, execution_id, target_type, target_id, target_name_snapshot, alert_time, indicator_category, fault_type, risk_level, expected_start_time, expected_end_time, confidence, forecast_description, handle_suggestion, trend_json, process_status, created_at, updated_at, deleted)
@@ -99,25 +96,17 @@ VALUES
 (1900000000000003501, 'DEMO-DEFECT-001', 1900000000000003202, 1900000000000003302, '演示-财务系统缺陷检测任务', 'BUSINESS_SYSTEM', 1900000000000000102, '财务管理系统', '演示-索引缺失', 'HIGH', '本条为演示数据。payment_record 查询存在全表扫描风险。', '{"table":"payment_record","demo":true}', '本条为演示数据。高频查询未命中组合索引，月结期间可能放大响应时间。', '本条为演示数据。建议增加 tenant_id + bill_month + status 组合索引。', 'PENDING', NOW(), NOW(), 0),
 (1900000000000003502, 'DEMO-DEFECT-002', 1900000000000003202, 1900000000000003302, '演示-财务系统缺陷检测任务', 'DB_RESOURCE', 1900000000000000002, '分布式数据库-02 (192.168.1.11)', '演示-日志增长异常', 'MEDIUM', '本条为演示数据。归档日志增长速率超过演示阈值。', '{"logGrowth":"demo-high"}', '本条为演示数据。日志清理策略可能未按预期执行。', '本条为演示数据。建议检查归档策略和日志保留周期。', 'FALSE_POSITIVE', NOW(), NOW(), 0);
 
-INSERT IGNORE INTO opt_report
-(id, report_code, task_id, execution_id, task_name_snapshot, target_type, target_id, target_name_snapshot, optimization_type, optimization_problem, sql_text, sql_fingerprint, execution_plan_json, slow_sql_metrics_json, optimization_content, confidence, process_status, execute_result, before_metrics_json, after_metrics_json, created_at, updated_at, deleted)
-VALUES
-(1900000000000003601, 'DEMO-OPT-001', 1900000000000003203, 1900000000000003303, '分布式数据库性能优化任务', 'DB_RESOURCE', 1900000000000000002, '分布式数据库-02 (192.168.1.11)', '演示-SQL索引优化', '本条为演示数据。订单明细查询响应时间偏高。', 'SELECT * FROM order_detail WHERE tenant_id = ? AND order_time >= ? ORDER BY order_time DESC', 'demo-sql-fingerprint-001', '{"demo":true,"plan":"FULL TABLE SCAN"}', '{"avgTimeMs":4200,"demo":true}', '本条为演示数据。建议增加 tenant_id + order_time 组合索引，并避免 SELECT *。', 88.60, 'PENDING', '本条为演示数据，未真实执行 SQL。', '{"avgTimeMs":4200}', '{"avgTimeMs":900}', NOW(), NOW(), 0),
-(1900000000000003602, 'DEMO-OPT-002', 1900000000000003203, 1900000000000003303, '分布式数据库性能优化任务', 'BUSINESS_SYSTEM', 1900000000000000104, '供应链管理系统', '演示-批量写入优化', '本条为演示数据。批量写库吞吐量低于演示阈值。', NULL, 'demo-write-fingerprint-002', '{"demo":true}', '{"throughput":120,"demo":true}', '本条为演示数据。建议批量提交、降低单事务体量，并错峰执行。', 76.20, 'CONFIRMED', '本条为演示数据，作为建议确认展示。', '{"throughput":120}', '{"throughput":360}', NOW(), NOW(), 0);
-
 INSERT IGNORE INTO result_status_log
 (id, result_type, result_id, before_status, after_status, operation_remark, operator_id, operator_name_snapshot, created_at, updated_at, deleted)
 VALUES
 (1900000000000003701, 'FAULT', 1900000000000003402, 'PENDING', 'CONFIRMED', '本条为演示数据：模拟确认故障预警。', 1900000000000001101, '系统管理员', NOW(), NOW(), 0),
-(1900000000000003702, 'DEFECT', 1900000000000003502, 'PENDING', 'FALSE_POSITIVE', '本条为演示数据：模拟缺陷误报处理。', 1900000000000001101, '系统管理员', NOW(), NOW(), 0),
-(1900000000000003703, 'OPTIMIZATION', 1900000000000003602, 'PENDING', 'CONFIRMED', '本条为演示数据：模拟确认优化建议。', 1900000000000001101, '系统管理员', NOW(), NOW(), 0);
+(1900000000000003702, 'DEFECT', 1900000000000003502, 'PENDING', 'FALSE_POSITIVE', '本条为演示数据：模拟缺陷误报处理。', 1900000000000001101, '系统管理员', NOW(), NOW(), 0);
 
 INSERT IGNORE INTO result_knowledge_ref
 (id, result_type, result_id, knowledge_id, ref_type, relevance_score, created_at, updated_at, deleted)
 VALUES
 (1900000000000003801, 'FAULT', 1900000000000003401, 1900000000000003101, 'REFERENCED', 91.00, NOW(), NOW(), 0),
-(1900000000000003802, 'DEFECT', 1900000000000003501, 1900000000000003102, 'REFERENCED', 88.00, NOW(), NOW(), 0),
-(1900000000000003803, 'OPTIMIZATION', 1900000000000003601, 1900000000000003103, 'REFERENCED', 86.00, NOW(), NOW(), 0);
+(1900000000000003802, 'DEFECT', 1900000000000003501, 1900000000000003102, 'REFERENCED', 88.00, NOW(), NOW(), 0);
 
 -- 扩展拟真演示数据（稳定 ID + 相对当前时间，重复启动幂等）
 INSERT IGNORE INTO ledger_db_resource
@@ -212,25 +201,19 @@ INSERT IGNORE INTO ai_task (id,task_code,task_name,task_type,model_id,model_name
 (1900000000000003204,'FAULT-GOV-001','政务门户连接池风险预测','FAULT_PREDICTION',1900000000000003004,'故障预测梯度增强模型','BUSINESS_SYSTEM',1900000000000000105,'政务服务统一门户','CPU,内存,数据库连接数,锁等待次数','{"windowHours":6}','[{"time":"07:30","repeatType":"daily"}]','ENABLED',DATE_SUB(NOW(),INTERVAL 1 HOUR),DATE_ADD(NOW(),INTERVAL 23 HOUR),18,3,NOW(),NOW(),0),
 (1900000000000003205,'FAULT-CUSTOMER-001','客户中心磁盘水位预测','FAULT_PREDICTION',1900000000000003004,'故障预测梯度增强模型','DB_RESOURCE',1900000000000000007,'客户中心数据库-01 (192.168.3.32)','磁盘使用率,磁盘IOPS,写入延迟','{"windowHours":4}','[{"time":"09:00","repeatType":"daily"}]','ENABLED',DATE_SUB(NOW(),INTERVAL 3 HOUR),DATE_ADD(NOW(),INTERVAL 6 HOUR),12,2,NOW(),NOW(),0),
 (1900000000000003206,'DEFECT-PAY-001','支付清算慢 SQL 检测','DEFECT_DETECTION',1900000000000003005,'SQL缺陷规则引擎','BUSINESS_SYSTEM',1900000000000000106,'移动支付清算平台','慢SQL数量,索引命中率,锁等待次数','{"sampleMinutes":30}','[{"time":"12:00","repeatType":"daily"}]','ENABLED',DATE_SUB(NOW(),INTERVAL 2 HOUR),DATE_ADD(NOW(),INTERVAL 10 HOUR),21,4,NOW(),NOW(),0),
-(1900000000000003207,'DEFECT-ARCHIVE-001','电子档案表结构巡检','DEFECT_DETECTION',1900000000000003005,'SQL缺陷规则引擎','BUSINESS_SYSTEM',1900000000000000111,'电子档案管理系统','索引命中率,表膨胀率,全表扫描次数','{"ignoreTables":["tmp_*"]}','[{"time":"03:00","repeatType":"weekly"}]','DISABLED',DATE_SUB(NOW(),INTERVAL 2 DAY),NULL,6,1,NOW(),NOW(),0),
-(1900000000000003208,'OPT-BI-001','报表平台聚合查询优化','PERFORMANCE_OPTIMIZATION',1900000000000003003,'Qwen/Qwen2.5-Coder-3B-Instruct','DB_RESOURCE',1900000000000000006,'分析平台数据库-01 (192.168.3.31)','SQL响应时长,扫描行数,缓存命中率','{"topN":20}','[{"time":"22:00","repeatType":"daily"}]','DISABLED',DATE_SUB(NOW(),INTERVAL 1 DAY),NULL,8,5,NOW(),NOW(),0),
-(1900000000000003209,'OPT-MESSAGE-001','消息中心写入吞吐优化','PERFORMANCE_OPTIMIZATION',1900000000000003003,'Qwen/Qwen2.5-Coder-3B-Instruct','DB_RESOURCE',1900000000000000009,'统一消息数据库-01 (10.20.1.42)','TPS,锁等待次数,事务提交耗时','{"baselineDays":7}','[{"time":"23:30","repeatType":"daily"}]','ENABLED',DATE_SUB(NOW(),INTERVAL 5 HOUR),DATE_ADD(NOW(),INTERVAL 12 HOUR),14,2,NOW(),NOW(),0);
+(1900000000000003207,'DEFECT-ARCHIVE-001','电子档案表结构巡检','DEFECT_DETECTION',1900000000000003005,'SQL缺陷规则引擎','BUSINESS_SYSTEM',1900000000000000111,'电子档案管理系统','索引命中率,表膨胀率,全表扫描次数','{"ignoreTables":["tmp_*"]}','[{"time":"03:00","repeatType":"weekly"}]','DISABLED',DATE_SUB(NOW(),INTERVAL 2 DAY),NULL,6,1,NOW(),NOW(),0);
 
 INSERT IGNORE INTO task_exec_record (id,task_id,task_type,task_name_snapshot,execution_status,trigger_type,start_time,end_time,input_start_time,input_end_time,result_count,error_message,created_at,updated_at,deleted) VALUES
 (1900000000000003304,1900000000000003204,'FAULT_PREDICTION','政务门户连接池风险预测','SUCCESS','SCHEDULED',DATE_SUB(NOW(),INTERVAL 1 HOUR),DATE_SUB(NOW(),INTERVAL 58 MINUTE),DATE_SUB(NOW(),INTERVAL 7 HOUR),DATE_SUB(NOW(),INTERVAL 1 HOUR),2,NULL,NOW(),NOW(),0),
 (1900000000000003305,1900000000000003205,'FAULT_PREDICTION','客户中心磁盘水位预测','RUNNING','MANUAL',DATE_SUB(NOW(),INTERVAL 8 MINUTE),NULL,DATE_SUB(NOW(),INTERVAL 2 HOUR),NOW(),0,NULL,NOW(),NOW(),0),
 (1900000000000003306,1900000000000003206,'DEFECT_DETECTION','支付清算慢 SQL 检测','SUCCESS','SCHEDULED',DATE_SUB(NOW(),INTERVAL 2 HOUR),DATE_SUB(NOW(),INTERVAL 118 MINUTE),DATE_SUB(NOW(),INTERVAL 1 DAY),DATE_SUB(NOW(),INTERVAL 2 HOUR),3,NULL,NOW(),NOW(),0),
-(1900000000000003307,1900000000000003207,'DEFECT_DETECTION','电子档案表结构巡检','FAILED','SCHEDULED',DATE_SUB(NOW(),INTERVAL 2 DAY),DATE_SUB(NOW(),INTERVAL 2 DAY),DATE_SUB(NOW(),INTERVAL 9 DAY),DATE_SUB(NOW(),INTERVAL 2 DAY),0,'执行节点连接超时',NOW(),NOW(),0),
-(1900000000000003308,1900000000000003208,'PERFORMANCE_OPTIMIZATION','报表平台聚合查询优化','SUCCESS','MANUAL',DATE_SUB(NOW(),INTERVAL 1 DAY),DATE_SUB(NOW(),INTERVAL 23 HOUR),DATE_SUB(NOW(),INTERVAL 8 DAY),DATE_SUB(NOW(),INTERVAL 1 DAY),2,NULL,NOW(),NOW(),0),
-(1900000000000003309,1900000000000003209,'PERFORMANCE_OPTIMIZATION','消息中心写入吞吐优化','SUCCESS','SCHEDULED',DATE_SUB(NOW(),INTERVAL 5 HOUR),DATE_SUB(NOW(),INTERVAL 292 MINUTE),DATE_SUB(NOW(),INTERVAL 1 DAY),DATE_SUB(NOW(),INTERVAL 5 HOUR),1,NULL,NOW(),NOW(),0);
+(1900000000000003307,1900000000000003207,'DEFECT_DETECTION','电子档案表结构巡检','FAILED','SCHEDULED',DATE_SUB(NOW(),INTERVAL 2 DAY),DATE_SUB(NOW(),INTERVAL 2 DAY),DATE_SUB(NOW(),INTERVAL 9 DAY),DATE_SUB(NOW(),INTERVAL 2 DAY),0,'执行节点连接超时',NOW(),NOW(),0);
 
 INSERT IGNORE INTO kb_instance (id,knowledge_code,knowledge_name,knowledge_type,knowledge_content,attachment_names,source_type,status,version,created_at,updated_at,deleted) VALUES
 (1900000000000003104,'FAULT-DISK-001','磁盘水位持续升高处置手册','FAULT','适用客户中心数据库。现象：磁盘使用率连续 3 个采样点超过 85%。建议清理临时表、检查归档策略并扩容。','磁盘水位处置手册.pdf','MANUAL','ENABLED',2,NOW(),NOW(),0),
 (1900000000000003105,'FAULT-LOCK-001','锁等待与长事务排查指南','FAULT','先定位阻塞会话，再核对事务开始时间和应用连接池，必要时按审批流程终止长事务。','锁等待排查清单.xlsx','MANUAL','ENABLED',1,NOW(),NOW(),0),
 (1900000000000003106,'DEFECT-PARTITION-001','分区表统计信息失效缺陷','DEFECT','月初批量写入后统计信息过期会导致执行计划漂移，应在窗口期更新统计信息。','分区表巡检样例.docx','MANUAL','ENABLED',1,NOW(),NOW(),0),
-(1900000000000003107,'DEFECT-ARCHIVE-001','归档任务失败识别规则','DEFECT','识别归档文件晚到、校验失败和重复归档，保留失败批次以便重试。','归档任务规则.md','MANUAL','ENABLED',1,NOW(),NOW(),0),
-(1900000000000003108,'OPT-AGG-001','报表聚合查询优化案例','OPTIMIZATION','优先使用覆盖索引和预聚合表，避免跨分区全表扫描，并对比优化前后扫描行数。','聚合查询案例.pdf','RESULT_DEPOSIT','ENABLED',1,NOW(),NOW(),0),
-(1900000000000003109,'OPT-BATCH-001','批量写入与事务拆分实践','OPTIMIZATION','将单事务控制在合理行数，采用批量提交并错峰执行，关注锁等待和日志增长。','批量写入实践.xlsx','MANUAL','ENABLED',1,NOW(),NOW(),0);
+(1900000000000003107,'DEFECT-ARCHIVE-001','归档任务失败识别规则','DEFECT','识别归档文件晚到、校验失败和重复归档，保留失败批次以便重试。','归档任务规则.md','MANUAL','ENABLED',1,NOW(),NOW(),0);
 
 INSERT IGNORE INTO fault_report (id,report_code,task_id,execution_id,target_type,target_id,target_name_snapshot,alert_time,indicator_category,fault_type,risk_level,expected_start_time,expected_end_time,confidence,forecast_description,handle_suggestion,trend_json,process_status,created_at,updated_at,deleted) VALUES
 (1900000000000003403,'FAULT-GOV-ALERT-001',1900000000000003204,1900000000000003304,'BUSINESS_SYSTEM',1900000000000000105,'政务服务统一门户',DATE_SUB(NOW(),INTERVAL 40 MINUTE),'数据库连接池','连接池耗尽风险','MEDIUM',NOW(),DATE_ADD(NOW(),INTERVAL 4 HOUR),86.40,'连接池使用率在高峰时段持续上升。','检查长事务并临时提升连接池上限。','[{"time":"-15min","value":65},{"time":"0min","value":86}]','PENDING',NOW(),NOW(),0),
@@ -242,31 +225,10 @@ INSERT IGNORE INTO defect_report (id,defect_code,task_id,execution_id,task_name_
 (1900000000000003504,'DEFECT-ARCHIVE-002',1900000000000003207,1900000000000003307,'电子档案表结构巡检','BUSINESS_SYSTEM',1900000000000000111,'电子档案管理系统','统计信息过期','MEDIUM','archive_record 最近一次统计信息更新时间超过 14 天。','{"table":"archive_record","staleDays":16}','统计信息过期可能导致计划选择不稳定。','在低峰窗口执行 ANALYZE TABLE 并观察计划。','CLOSED',NOW(),NOW(),0),
 (1900000000000003505,'DEFECT-CUSTOMER-001',1900000000000003205,1900000000000003305,'客户中心磁盘水位预测','DB_RESOURCE',1900000000000000007,'客户中心数据库-01 (192.168.3.32)','临时表未归档','CRITICAL','临时表空间增长速率异常。','{"growthGbPerHour":8.6}','批量导入失败后残留临时表未清理。','清理临时表并补充作业失败回滚逻辑。','CONFIRMED',NOW(),NOW(),0);
 
-INSERT IGNORE INTO opt_report (id,report_code,task_id,execution_id,task_name_snapshot,target_type,target_id,target_name_snapshot,optimization_type,optimization_problem,sql_text,sql_fingerprint,execution_plan_json,slow_sql_metrics_json,optimization_content,confidence,process_status,execute_result,before_metrics_json,after_metrics_json,created_at,updated_at,deleted) VALUES
-(1900000000000003603,'OPT-BI-003',1900000000000003208,1900000000000003308,'报表平台聚合查询优化','BUSINESS_SYSTEM',1900000000000000107,'数据分析与报表平台','预聚合表优化','月度经营报表跨 12 个分区扫描。','SELECT region, sum(amount) FROM trade_fact WHERE stat_date BETWEEN ? AND ? GROUP BY region','bi-agg-fingerprint-003','{"plan":"PARTITION_SCAN","scannedRows":92000000}','{"avgTimeMs":6800,"rows":92000000}','建立按月预聚合表并增加 region 覆盖索引。',93.40,'CONFIRMED','建议已确认，等待变更窗口。','{"avgTimeMs":6800}','{"avgTimeMs":1200}',NOW(),NOW(),0),
-(1900000000000003604,'OPT-MSG-002',1900000000000003209,1900000000000003309,'消息中心写入吞吐优化','DB_RESOURCE',1900000000000000009,'统一消息数据库-01 (10.20.1.42)','批量提交优化','通知回执逐条提交导致事务开销高。',NULL,'msg-write-fingerprint-002','{"plan":"SINGLE_ROW_COMMIT"}','{"throughput":180}','改为每 500 条批量提交并错峰执行。',84.70,'PENDING','本条为演示建议，未真实执行。','{"throughput":180}','{"throughput":520}',NOW(),NOW(),0),
-(1900000000000003605,'OPT-CUSTOMER-001',1900000000000003205,1900000000000003305,'客户中心磁盘水位预测','DB_RESOURCE',1900000000000000007,'客户中心数据库-01 (192.168.3.32)','归档策略优化','历史工单附件未按保留周期归档。',NULL,'customer-archive-fingerprint-001','{"plan":"FULL_SCAN"}','{"archiveBacklog":320000}','按季度归档附件并增加归档分区。',79.80,'FALSE_POSITIVE','经核实为演练期间临时数据，关闭建议。','{"archiveBacklog":320000}','{"archiveBacklog":18000}',NOW(),NOW(),0);
-
-INSERT INTO opt_sql_sample
-(id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted) VALUES
-(1900000000000003701,'DB_RESOURCE',1900000000000000002,'分布式数据库-02 (192.168.1.11)','MYSQL','orders_db','SELECT id, tenant_id, order_time, amount FROM order_detail WHERE tenant_id = ? AND order_time >= ? ORDER BY order_time DESC','mysql-index-order-detail',4200.00,6800.00,1840000,120,268,'{"access_type":"ALL","table":"order_detail","rows_examined_per_scan":1840000,"rows_sent":120,"possible_keys":["idx_order_time"],"key":null,"using_filesort":true}','{"ddl":"CREATE TABLE order_detail (id BIGINT, tenant_id BIGINT, order_time DATETIME, amount DECIMAL(18,2), PRIMARY KEY (id), KEY idx_order_time (order_time));"}','{"businessGoal":"查询租户在指定时间后的订单","requiredColumns":["id","tenant_id","order_time","amount"],"requiredFilters":["tenant_id = ?","order_time >= ?"],"requiredOrdering":["order_time DESC"],"allowedActions":["ADD_INDEX"],"forbiddenChanges":["CHANGE_OUTPUT_COLUMNS","REMOVE_FILTER","CHANGE_ORDERING","CHANGE_LIMIT"],"expectedOptimization":{"type":"INDEX_RECOMMENDATION","indexSql":"CREATE INDEX idx_order_detail_tenant_time ON order_detail (tenant_id, order_time)"}}','SEEDED',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0),
-(1900000000000003702,'DB_RESOURCE',1900000000000000002,'分布式数据库-02 (192.168.1.11)','MYSQL','orders_db','SELECT * FROM order_status WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT 50','mysql-projection-order-status',980.00,1500.00,9200,50,420,'{"access_type":"range","table":"order_status","rows_examined_per_scan":9200,"rows_sent":50,"possible_keys":["idx_order_status_tenant_updated"],"key":"idx_order_status_tenant_updated","using_index":false,"using_filesort":false}','{"ddl":"CREATE TABLE order_status (id BIGINT PRIMARY KEY, tenant_id BIGINT, status VARCHAR(32), updated_at DATETIME, remark VARCHAR(512), KEY idx_order_status_tenant_updated (tenant_id, updated_at, id, status));"}','{"businessGoal":"展示租户最近的订单状态","requiredColumns":["id","tenant_id","status","updated_at"],"requiredFilters":["tenant_id = ?"],"requiredOrdering":["updated_at DESC"],"pagination":{"mode":"OFFSET","limit":50,"offset":0},"allowedActions":["PROJECTION"],"forbiddenChanges":["REMOVE_FILTER","CHANGE_ORDERING","CHANGE_LIMIT","ADD_INDEX"],"expectedOptimization":{"type":"PROJECTION","candidateSql":"SELECT id, tenant_id, status, updated_at FROM order_status WHERE tenant_id = ? ORDER BY updated_at DESC LIMIT 50"}}','SEEDED',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0),
-(1900000000000003703,'DB_RESOURCE',1900000000000000002,'分布式数据库-02 (192.168.1.11)','MYSQL','orders_db','SELECT id, status FROM payment_order ORDER BY created_at DESC LIMIT 100000, 50','mysql-keyset-payment-order',3200.00,5100.00,1200000,50,92,'{"access_type":"index","table":"payment_order","rows_examined_per_scan":1200000,"rows_sent":50,"possible_keys":["idx_payment_created_id"],"key":"idx_payment_created_id","using_filesort":false}','{"ddl":"CREATE TABLE payment_order (id BIGINT PRIMARY KEY, status VARCHAR(32), created_at DATETIME, KEY idx_payment_created_id (created_at DESC, id DESC));"}','{"businessGoal":"按创建时间倒序连续浏览支付订单","requiredColumns":["id","status"],"requiredOrdering":["created_at DESC","id DESC"],"pagination":{"mode":"OFFSET","limit":50,"offset":100000,"allowKeysetRewrite":true,"cursorColumns":["created_at","id"],"cursorParams":["last_created_at","last_id"]},"allowedActions":["KEYSET_PAGINATION"],"forbiddenChanges":["CHANGE_OUTPUT_COLUMNS","CHANGE_LIMIT","REMOVE_ORDERING","ADD_INDEX"],"expectedOptimization":{"type":"KEYSET_REWRITE_REQUIRES_PARAMS","requiredParams":["last_created_at","last_id"]}}','SEEDED',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0)
-ON DUPLICATE KEY UPDATE
-target_type=VALUES(target_type), target_id=VALUES(target_id), target_name_snapshot=VALUES(target_name_snapshot),
-database_type=VALUES(database_type), database_name=VALUES(database_name), sql_text=VALUES(sql_text),
-sql_fingerprint=VALUES(sql_fingerprint), avg_query_time_ms=VALUES(avg_query_time_ms),
-max_query_time_ms=VALUES(max_query_time_ms), rows_examined=VALUES(rows_examined),
-rows_sent=VALUES(rows_sent), exec_count=VALUES(exec_count), explain_json=VALUES(explain_json),
-schema_context_json=VALUES(schema_context_json), optimization_context_json=VALUES(optimization_context_json),
-source_type=VALUES(source_type), sample_window_start=VALUES(sample_window_start),
-sample_window_end=VALUES(sample_window_end), enabled=VALUES(enabled), updated_at=NOW(), deleted=0;
-
 INSERT IGNORE INTO system_notification (id,receiver_id,receiver_name_snapshot,title,content,notice_type,priority,read_status,read_at,business_type,business_id,created_at,updated_at,deleted) VALUES
 (1900000000000003901,1900000000000001101,'系统管理员','客户中心数据库达到严重水位','客户中心数据库磁盘使用率 91%，请在 90 分钟内完成扩容或清理。','ALERT','HIGH','UNREAD',NULL,'FAULT',1900000000000003404,NOW(),NOW(),0),
 (1900000000000003902,1900000000000001101,'系统管理员','支付清算检测任务完成','本次检测发现 3 条慢 SQL 和 1 条索引缺失缺陷。','TASK','NORMAL','UNREAD',NULL,'TASK',1900000000000003206,NOW(),NOW(),0),
 (1900000000000003903,1900000000000001101,'系统管理员','灾备链路进入维护模式','灾备中心数据库维护预计持续 45 分钟，期间不影响主中心业务。','SYSTEM','HIGH','READ',DATE_SUB(NOW(),INTERVAL 20 MINUTE),'DB_RESOURCE',1900000000000000008,NOW(),NOW(),0),
-(1900000000000003904,1900000000000001101,'系统管理员','报表优化建议待确认','数据分析与报表平台新增一条聚合查询优化建议。','TASK','NORMAL','UNREAD',NULL,'OPTIMIZATION',1900000000000003603,NOW(),NOW(),0),
 (1900000000000003905,1900000000000001101,'系统管理员','监控配置抓取失败','政务云数据库-02 最近一次 Prometheus 抓取超时，请检查 exporter。','ALERT','NORMAL','READ',DATE_SUB(NOW(),INTERVAL 8 MINUTE),'DB_RESOURCE',1900000000000000005,NOW(),NOW(),0),
 (1900000000000003906,1900000000000001101,'系统管理员','平台例行备份完成','知识库与任务配置已完成夜间备份，备份文件校验通过。','SYSTEM','LOW','READ',DATE_SUB(NOW(),INTERVAL 6 HOUR),NULL,NULL,NOW(),NOW(),0);
 
@@ -279,35 +241,33 @@ INSERT IGNORE INTO login_log (id,user_id,username,login_time,login_ip,device_inf
 INSERT IGNORE INTO operation_log (id,operator_id,operator_name_snapshot,module_name,operation_type,target_type,target_id,operation_content,operation_result,error_message,request_ip,user_agent,created_at,updated_at,deleted) VALUES
 (1900000000000004101,1900000000000001101,'系统管理员','数据台账','UPDATE_STATUS','DB_RESOURCE',1900000000000000007,'确认客户中心数据库为高风险状态。','SUCCESS',NULL,'10.10.12.18','Chrome 126 / Windows 11',NOW(),NOW(),0),
 (1900000000000004102,1900000000000001101,'系统管理员','AI故障预测','HANDLE_ALERT','FAULT',1900000000000003404,'确认磁盘水位告警并创建扩容工单。','SUCCESS',NULL,'10.10.12.18','Chrome 126 / Windows 11',NOW(),NOW(),0),
-(1900000000000004103,1900000000000001101,'系统管理员','AI性能优化','CONFIRM_SUGGESTION','OPTIMIZATION',1900000000000003603,'确认报表聚合查询优化建议。','SUCCESS',NULL,'10.10.12.18','Chrome 126 / Windows 11',NOW(),NOW(),0),
 (1900000000000004104,1900000000000001101,'系统管理员','监控配置','CHECK_PROMETHEUS','DB_RESOURCE',1900000000000000005,'手工校验 Prometheus 监控接入。','FAILED','抓取超时','10.10.12.18','Chrome 126 / Windows 11',NOW(),NOW(),0);
+-- 电网性能优化演示。SQL、执行计划和指标均为合成样本，不连接真实电网数据库。
+INSERT IGNORE INTO ledger_db_resource
+(id,name,public_ip,private_ip,owner_name,status,monitor_status,monitor_message,created_at,updated_at,deleted) VALUES
+(1900000000000009101,'电网调度与运检数据库（演示）','127.0.0.1','127.0.0.1','本地演示','NORMAL','PENDING','SQL 性能优化使用内置合成样本。',NOW(),NOW(),0);
 
--- ADDITIONAL_OPTIMIZATION_TRIAL_SAMPLES
--- 人工试验样本：DDL、计划和性能指标仅用于能力评估，不代表真实运行情况。
--- 报表：日期函数与按地区聚合
-INSERT IGNORE INTO opt_sql_sample
-        (id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,
-         avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,
-         optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted)
-        VALUES (1900000000000003711,'DB_RESOURCE',1900000000000000006,'分析平台数据库-01 (192.168.3.31)','MYSQL','analytics_db','SELECT region, SUM(amount) AS total_amount FROM trade_fact WHERE tenant_id = ? AND DATE(stat_time) = \'2026-11-01\' GROUP BY region','ca5463fa52647896affb7c793190b7e6f6a8d794863057a0d9201212e8ccf649',1600,2400,180000,12,100,'{\"table\": \"trade_fact\", \"access_type\": \"ref\", \"possible_keys\": [\"idx_trade_tenant_time\"], \"key\": \"idx_trade_tenant_time\", \"rows_examined_per_scan\": 180000, \"rows_sent\": 12, \"using_temporary_table\": true}','{\"ddl\": \"CREATE TABLE trade_fact (id BIGINT NOT NULL PRIMARY KEY, tenant_id BIGINT NOT NULL, stat_time DATETIME NOT NULL, region VARCHAR(32) NOT NULL, amount DECIMAL(18,2) NOT NULL, KEY idx_trade_tenant_time (tenant_id, stat_time));\"}','{\"businessGoal\": \"统计租户在2026年11月1日这一天各地区的交易总金额；stat_time为业务本地时间，保持分组与SUM含义\", \"requiredColumns\": [\"region\", \"total_amount\"], \"requiredFilters\": [\"tenant_id = ?\", \"DATE(stat_time) = \'2026-11-01\'\"], \"allowedActions\": [\"SQL_REWRITE\", \"INDEX_RECOMMENDATION\"], \"forbiddenChanges\": [\"REMOVE_FILTER\", \"CHANGE_AGGREGATION\", \"CHANGE_OUTPUT_COLUMNS\"], \"sampleOrigin\": \"人工构造的模型能力试验，DDL、执行计划和耗时均非真实采集数据\"}','MANUAL_TEST',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0);
+INSERT IGNORE INTO ai_task
+(id,task_code,task_name,task_type,model_id,model_name_snapshot,target_type,target_id,target_name_snapshot,metric_codes,param_json,schedule_rule,status,execution_count,result_count,created_at,updated_at,deleted) VALUES
+(1900000000000009102,'OPT-GRID-001','电网调度与运检 SQL 性能优化（演示）','PERFORMANCE_OPTIMIZATION',1900000000000003003,'Qwen/Qwen2.5-Coder-3B-Instruct','DB_RESOURCE',1900000000000009101,'电网调度与运检数据库（演示）','SQL响应时长,扫描行数','{"demo":true}','[{"time":"20:00","repeatType":"daily","detectionRange":"PREVIOUS_DAY"}]','ENABLED',0,0,NOW(),NOW(),0);
 
--- 报表：按租户和状态筛选最近任务
 INSERT IGNORE INTO opt_sql_sample
-        (id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,
-         avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,
-         optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted)
-        VALUES (1900000000000003712,'DB_RESOURCE',1900000000000000006,'分析平台数据库-01 (192.168.3.31)','MYSQL','analytics_db','SELECT id, report_name, created_at FROM report_job WHERE tenant_id = ? AND status = \'READY\' ORDER BY created_at DESC LIMIT 20','26defcf474b4f6ed39a7e394c24c99403b699775967911bc0f5b9365e3a0fa56',900,1500,260000,20,100,'{\"table\": \"report_job\", \"access_type\": \"ALL\", \"possible_keys\": [], \"key\": null, \"rows_examined_per_scan\": 260000, \"rows_sent\": 20, \"using_filesort\": true}','{\"ddl\": \"CREATE TABLE report_job (id BIGINT NOT NULL PRIMARY KEY, tenant_id BIGINT NOT NULL, report_name VARCHAR(120) NOT NULL, status VARCHAR(16) NOT NULL, created_at DATETIME NOT NULL);\"}','{\"businessGoal\": \"展示指定租户最近20条已就绪的报表任务\", \"requiredColumns\": [\"id\", \"report_name\", \"created_at\"], \"requiredFilters\": [\"tenant_id = ?\", \"status = \'READY\'\"], \"requiredOrdering\": [\"created_at DESC\"], \"pagination\": {\"mode\": \"OFFSET\", \"limit\": 20, \"offset\": 0}, \"allowedActions\": [\"SQL_REWRITE\", \"INDEX_RECOMMENDATION\"], \"forbiddenChanges\": [\"REMOVE_FILTER\", \"CHANGE_OUTPUT_COLUMNS\", \"CHANGE_ORDERING\", \"CHANGE_LIMIT\"], \"sampleOrigin\": \"人工构造的模型能力试验，DDL、执行计划和耗时均非真实采集数据\"}','MANUAL_TEST',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0);
+(id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted) VALUES
+(1900000000000009103,'DB_RESOURCE',1900000000000009101,'电网调度与运检数据库（演示）','MYSQL','grid_dispatch_demo',
+ 'SELECT id, feeder_id, sampled_at, voltage_kv, active_power_kw FROM feeder_telemetry WHERE feeder_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at DESC',
+ 'grid-demo-feeder-telemetry',4200.00,6800.00,1840000,120,268,
+ '{"demo":true,"access_type":"ALL","table":"feeder_telemetry","rows_examined_per_scan":1840000,"rows_sent":120,"possible_keys":["idx_sampled_at"],"key":null,"using_filesort":true}',
+ '{"ddl":"CREATE TABLE feeder_telemetry (id BIGINT PRIMARY KEY, feeder_id BIGINT NOT NULL, sampled_at DATETIME NOT NULL, voltage_kv DECIMAL(8,3) NOT NULL, active_power_kw DECIMAL(12,3) NOT NULL, KEY idx_sampled_at (sampled_at));"}',
+ '{"demo":true,"caseName":"馈线遥测历史查询","businessGoal":"调度员查询单条馈线在指定半开时间区间的电压和有功功率。同一时间窗包含大量馈线数据，已有时间索引仍会扫过其他馈线。索引访问需先按馈线定位，再在该馈线内按采样时间做范围扫描与倒序读取。","requiredColumns":["id","feeder_id","sampled_at","voltage_kv","active_power_kw"],"requiredFilters":["feeder_id = ?","sampled_at >= ?","sampled_at < ?"],"requiredOrdering":["sampled_at DESC"],"allowedActions":["ADD_INDEX"],"forbiddenChanges":["CHANGE_OUTPUT_COLUMNS","REMOVE_FILTERS","CHANGE_ORDERING"]}',
+ 'SEEDED',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0),
+(1900000000000009104,'DB_RESOURCE',1900000000000009101,'电网调度与运检数据库（演示）','MYSQL','grid_dispatch_demo',
+ 'SELECT * FROM substation_alarm_event WHERE substation_id = ? ORDER BY occurred_at DESC, id DESC LIMIT 50',
+ 'grid-demo-substation-alarms',460.00,920.00,50,50,420,
+ '{"demo":true,"access_type":"ref","table":"substation_alarm_event","rows_examined_per_scan":50,"rows_sent":50,"possible_keys":["idx_station_alarm_recent"],"key":"idx_station_alarm_recent","using_index":false,"using_filesort":false}',
+ '{"ddl":"CREATE TABLE substation_alarm_event (id BIGINT PRIMARY KEY, substation_id BIGINT NOT NULL, occurred_at DATETIME NOT NULL, severity VARCHAR(16) NOT NULL, alarm_code VARCHAR(32) NOT NULL, alarm_payload TEXT, KEY idx_station_alarm_recent (substation_id, occurred_at DESC, id DESC, severity, alarm_code));"}',
+ '{"demo":true,"caseName":"变电站告警看板","businessGoal":"告警看板展示指定变电站最近50条告警，仅使用告警编号、变电站编号、发生时间、告警级别和告警编码；原始报文由详情页按需加载。","requiredColumns":["id","substation_id","occurred_at","severity","alarm_code"],"requiredFilters":["substation_id = ?"],"requiredOrdering":["occurred_at DESC","id DESC"],"pagination":{"mode":"OFFSET","limit":50,"offset":0,"allowKeysetRewrite":false},"allowedActions":["PROJECTION"],"forbiddenChanges":["REMOVE_FILTERS","CHANGE_ORDERING","CHANGE_LIMIT"]}',
+ 'SEEDED',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0);
 
--- 消息：回执查询去掉大字段
-INSERT IGNORE INTO opt_sql_sample
-        (id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,
-         avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,
-         optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted)
-        VALUES (1900000000000003713,'DB_RESOURCE',1900000000000000009,'统一消息数据库-01 (10.20.1.42)','MYSQL','message_db','SELECT * FROM delivery_log WHERE tenant_id = ? AND message_id = ?','f1f17072e9a6d3b4a460f4b2b9a73ca14145e2f7977cc4b593aa92aebf3c82fc',380,650,8,8,100,'{\"table\": \"delivery_log\", \"access_type\": \"ref\", \"possible_keys\": [\"idx_delivery_lookup\"], \"key\": \"idx_delivery_lookup\", \"rows_examined_per_scan\": 8, \"rows_sent\": 8, \"using_index\": false, \"using_filesort\": false}','{\"ddl\": \"CREATE TABLE delivery_log (id BIGINT NOT NULL PRIMARY KEY, tenant_id BIGINT NOT NULL, message_id BIGINT NOT NULL, status VARCHAR(16) NOT NULL, delivered_at DATETIME NULL, payload LONGTEXT NULL, error_detail TEXT NULL, KEY idx_delivery_lookup (tenant_id, message_id, id, status, delivered_at));\"}','{\"businessGoal\": \"回执列表只展示id、message_id、status、delivered_at，不读取消息正文与错误详情\", \"requiredColumns\": [\"id\", \"message_id\", \"status\", \"delivered_at\"], \"requiredFilters\": [\"tenant_id = ?\", \"message_id = ?\"], \"allowedActions\": [\"SQL_REWRITE\", \"PROJECTION\"], \"forbiddenChanges\": [\"REMOVE_FILTER\", \"ADD_INDEX\"], \"sampleOrigin\": \"人工构造的模型能力试验，DDL、执行计划和耗时均非真实采集数据\"}','MANUAL_TEST',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0);
-
--- 消息：统计待发送数量
-INSERT IGNORE INTO opt_sql_sample
-        (id,target_type,target_id,target_name_snapshot,database_type,database_name,sql_text,sql_fingerprint,
-         avg_query_time_ms,max_query_time_ms,rows_examined,rows_sent,exec_count,explain_json,schema_context_json,
-         optimization_context_json,source_type,sample_window_start,sample_window_end,enabled,created_at,updated_at,deleted)
-        VALUES (1900000000000003714,'DB_RESOURCE',1900000000000000009,'统一消息数据库-01 (10.20.1.42)','MYSQL','message_db','SELECT COUNT(*) AS pending_count FROM notification_queue WHERE tenant_id = ? AND status = \'PENDING\'','b9145770dc84d7d2556f08c29dbbbd42d06fca4141a7292da9fe702023caf85c',1100,1800,420000,1,100,'{\"table\": \"notification_queue\", \"access_type\": \"ALL\", \"possible_keys\": [], \"key\": null, \"rows_examined_per_scan\": 420000, \"rows_sent\": 1, \"using_filesort\": false}','{\"ddl\": \"CREATE TABLE notification_queue (id BIGINT NOT NULL PRIMARY KEY, tenant_id BIGINT NOT NULL, status VARCHAR(16) NOT NULL, created_at DATETIME NOT NULL, payload TEXT NULL, KEY idx_queue_created (created_at));\"}','{\"businessGoal\": \"精确统计指定租户待发送消息总数；该表持续写入，新增索引需评估写入维护成本\", \"requiredColumns\": [\"pending_count\"], \"requiredFilters\": [\"tenant_id = ?\", \"status = \'PENDING\'\"], \"allowedActions\": [\"SQL_REWRITE\", \"INDEX_RECOMMENDATION\"], \"forbiddenChanges\": [\"REMOVE_FILTER\", \"CHANGE_AGGREGATION\", \"CHANGE_OUTPUT_COLUMNS\", \"APPROXIMATE_COUNT\"], \"sampleOrigin\": \"人工构造的模型能力试验，DDL、执行计划和耗时均非真实采集数据\"}','MANUAL_TEST',DATE_SUB(NOW(),INTERVAL 1 DAY),NOW(),1,NOW(),NOW(),0);
+INSERT IGNORE INTO kb_instance
+(id,knowledge_code,knowledge_name,knowledge_type,knowledge_content,source_type,status,version,created_at,updated_at,deleted) VALUES
+(1900000000000009106,'OPT-GRID-KB-001','电网调度与运检 SQL 优化案例','OPTIMIZATION','馈线遥测：按馈线等值过滤，再按采样时间做范围查询，评估联合索引。变电站告警：看板仅读取展示字段，原始报文由详情页按需读取。案例使用合成样本。','MANUAL','ENABLED',1,NOW(),NOW(),0);

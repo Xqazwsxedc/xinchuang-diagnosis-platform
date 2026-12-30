@@ -15,6 +15,9 @@ const filename = fileURLToPath(new URL('../apps/admin-web/src/views/ai/FaultTask
 const { descriptor } = parse(readFileSync(filename, 'utf8'), { filename })
 const compiled = transformSync(compileScript(descriptor, { id: 'at-ui-test' }).content,
   { loader: 'ts', format: 'cjs' }).code
+const modelDisplay = { exports: {} }
+const modelDisplaySource = readFileSync(new URL('../apps/admin-web/src/views/ai/faultPredictionModelDisplay.ts', import.meta.url), 'utf8')
+vm.runInNewContext(transformSync(modelDisplaySource, { loader: 'ts', format: 'cjs' }).code, { module: modelDisplay })
 const atModel = { id: 'at', modelCode: 'anomaly-transformer-smd' }
 const normalModel = { id: 'zscore', modelCode: 'zscore-communication-test' }
 const record = (id, status = 'RUNNING') => ({ id, executionStatus: status })
@@ -41,6 +44,7 @@ async function fixture() {
     'vue-router': { useRouter: () => ({ push() {} }) },
     'element-plus': { ElMessage: { error: v => errors.push(v), success: v => successes.push(v), warning() {} }, ElMessageBox: { confirm: async () => {} } },
     '@element-plus/icons-vue': {},
+    './faultPredictionModelDisplay': modelDisplay.exports,
     '@/api/modules/ai': api,
     '@/api/modules/ledger': { getBusinessSystems: async () => ({ records: [] }), getDbResources: async () => ({ records: [] }) },
     '@/stores/user': { useUserStore: () => ({ hasPermission: () => true }) }

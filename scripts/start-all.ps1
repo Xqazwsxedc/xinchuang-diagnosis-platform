@@ -5,11 +5,11 @@ param(
 
 . "$PSScriptRoot\_common.ps1"
 
-function Test-LocalPort {
-  param([int] $Port)
+function Test-TcpPort {
+  param([int] $Port, [string] $Address = '127.0.0.1')
   $client = New-Object System.Net.Sockets.TcpClient
   try {
-    $result = $client.BeginConnect('127.0.0.1', $Port, $null, $null)
+    $result = $client.BeginConnect($Address, $Port, $null, $null)
     if (-not $result.AsyncWaitHandle.WaitOne(1000)) { return $false }
     $client.EndConnect($result)
     return $true
@@ -66,7 +66,7 @@ function Start-MissingService {
     Write-Host "[PASS] $Name is already running."
     return
   }
-  if (Test-LocalPort -Port $Port) {
+  if (Test-TcpPort -Port $Port) {
     throw "Port $Port is occupied, but $Name is not healthy. Check the process using that port."
   }
   Write-Host "[INFO] Starting $Name..."
@@ -107,8 +107,40 @@ if ($envChanged) {
   [System.IO.File]::WriteAllText($envFile, $envText, (New-Object System.Text.UTF8Encoding $false))
 }
 
-if (-not (Test-LocalPort -Port 3306)) { throw 'MySQL is not listening on 127.0.0.1:3306. Start MySQL80 first.' }
-Write-Host '[PASS] MySQL is reachable.'
+Import-LocalRuntimeEnvironment -Names @('DB_HOST', 'DB_PORT', 'LOCAL_MARIADB_HOME')
+$dbAddress = '127.0.0.1'
+if ($env:DB_HOST) { $dbAddress = $env:DB_HOST }
+$dbPort = 3306
+if ($env:DB_PORT -and (-not [int]::TryParse($env:DB_PORT, [ref] $dbPort) -or $dbPort -lt 1 -or $dbPort -gt 65535)) {
+  throw 'DB_PORT must be a port number between 1 and 65535.'
+}
+
+$dbEndpoint = '{0}:{1}' -f $dbAddress, $dbPort
+if (-not (Test-TcpPort -Address $dbAddress -Port $dbPort)) {
+  if ($dbAddress -notin @('127.0.0.1', 'localhost') -or -not $env:LOCAL_MARIADB_HOME) {
+    throw "Cannot reach the configured MySQL/MariaDB database at $dbEndpoint. Start it and check DB_HOST and DB_PORT in deploy\windows\.env."
+  }
+
+  $mariaExe = Join-Path $env:LOCAL_MARIADB_HOME 'bin\mariadbd.exe'
+  $mariaConfig = Join-Path $env:LOCAL_MARIADB_HOME 'data\my.ini'
+  if (-not (Test-Path -LiteralPath $mariaExe -PathType Leaf) -or
+      -not (Test-Path -LiteralPath $mariaConfig -PathType Leaf)) {
+    throw 'LOCAL_MARIADB_HOME must point to an existing MariaDB installation with bin\mariadbd.exe and data\my.ini.'
+  }
+
+  $mariaLog = Join-Path $logDir 'mariadb-error.log'
+  $mariaArgs = '--defaults-file="{0}" --bind-address=127.0.0.1 --port={1} --log-error="{2}"' -f $mariaConfig, $dbPort, $mariaLog
+  Write-Host "[INFO] Starting local MariaDB at $dbEndpoint..."
+  $maria = Start-Process -FilePath $mariaExe -ArgumentList $mariaArgs -WorkingDirectory $env:LOCAL_MARIADB_HOME -WindowStyle Hidden -PassThru
+  $deadline = (Get-Date).AddSeconds(30)
+  while (-not (Test-TcpPort -Address $dbAddress -Port $dbPort)) {
+    if ($maria.HasExited -or (Get-Date) -ge $deadline) {
+      throw "MariaDB did not start at $dbEndpoint. See $mariaLog."
+    }
+    Start-Sleep -Milliseconds 500
+  }
+}
+Write-Host "[PASS] MySQL/MariaDB is reachable at $dbEndpoint."
 
 $modelDir = Join-Path $Script:ProjectRoot 'apps\model-server'
 $modelPython = Join-Path $modelDir '.venv\Scripts\python.exe'
@@ -136,16 +168,35 @@ Start-MissingService -Name 'Web' -Port 5173 -Url 'http://127.0.0.1:5173/' `
   -Executable 'powershell.exe' -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$webScript`"" `
   -WorkingDirectory $Script:ProjectRoot -LogName 'web' -TimeoutSeconds 45
 
+# Serve BentoML's ASGI app in one process to avoid stalled Circus workers on Windows.
 if (-not $WithoutQwen) {
+  Import-LocalRuntimeEnvironment
+  if ($env:AI_ENGINE_SQL_OPTIMIZATION_ENABLED -eq 'true') {
+    $env:SQL_ENGINE_USE_LOCAL_MODEL = '1'
+    $env:SQL_ENGINE_DISABLE_TORCHVISION = '1'
+  }
   Start-MissingService -Name 'Z-Score / SQL model' -Port 3000 -Url 'http://127.0.0.1:3000/schema.json' `
     -ServiceName 'time-series-anomaly-verification' -Executable $modelPython `
-    -Arguments '-m bentoml serve service:TimeSeriesAnomalyService --host 127.0.0.1 --port 3000 --timeout 300' `
+    -Arguments '-m uvicorn service:TimeSeriesAnomalyService.to_asgi --factory --host 127.0.0.1 --port 3000' `
     -WorkingDirectory $modelDir -LogName 'zscore' -TimeoutSeconds 90
 }
-Start-MissingService -Name 'AT model' -Port 3001 -Url 'http://127.0.0.1:3001/schema.json' `
-  -ServiceName 'anomaly-transformer-anomaly' -Executable $modelPython `
-  -Arguments '-m bentoml serve anomaly_transformer_service:AnomalyTransformerAnomalyService --host 127.0.0.1 --port 3001 --timeout 300' `
-  -WorkingDirectory $modelDir -LogName 'at' -TimeoutSeconds 90
+
+$atCheckpoint = $env:AT_CHECKPOINT_PATH
+if (-not $atCheckpoint) { $atCheckpoint = 'checkpoints/SMD_checkpoint.pth' }
+if (-not [System.IO.Path]::IsPathRooted($atCheckpoint)) {
+  $atCheckpoint = Join-Path $modelDir $atCheckpoint
+}
+$atUrl = 'http://127.0.0.1:3001/schema.json'
+$atService = 'anomaly-transformer-anomaly'
+if ((Test-Path -LiteralPath $atCheckpoint -PathType Leaf) -or
+    (Test-HttpReady -Url $atUrl -ServiceName $atService)) {
+  Start-MissingService -Name 'AT model' -Port 3001 -Url $atUrl `
+    -ServiceName $atService -Executable $modelPython `
+    -Arguments '-m uvicorn anomaly_transformer_service:AnomalyTransformerAnomalyService.to_asgi --factory --host 127.0.0.1 --port 3001' `
+    -WorkingDirectory $modelDir -LogName 'at' -TimeoutSeconds 90
+} else {
+  Write-Warning "AT model skipped because the checkpoint is missing: $atCheckpoint"
+}
 
 Write-Host '[PASS] Platform startup completed: http://127.0.0.1:5173/'
 if (-not $NoBrowser) { Start-Process 'http://127.0.0.1:5173/' }

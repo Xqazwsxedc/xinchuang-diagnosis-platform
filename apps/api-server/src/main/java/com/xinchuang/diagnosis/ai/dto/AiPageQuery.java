@@ -8,6 +8,7 @@ public class AiPageQuery extends PageQuery {
     private String creatorName;
     private String createdDate;
     private String taskType;
+    private Long taskId;
     private String knowledgeType;
     private String targetType;
     private String status;
@@ -54,6 +55,14 @@ public class AiPageQuery extends PageQuery {
 
     public void setTaskType(String taskType) {
         this.taskType = taskType;
+    }
+
+    public Long getTaskId() {
+        return taskId;
+    }
+
+    public void setTaskId(Long taskId) {
+        this.taskId = taskId;
     }
 
     public String getKnowledgeType() {

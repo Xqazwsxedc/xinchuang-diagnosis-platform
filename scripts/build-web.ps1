@@ -4,4 +4,4 @@ Initialize-NodePnpmEnv
 $pnpm = Get-PnpmCommand
 
 Set-Location -LiteralPath $Script:AdminWebDir
-Invoke-Checked $pnpm "build"
+Invoke-Checked $pnpm "--ignore-workspace" "run" "build"

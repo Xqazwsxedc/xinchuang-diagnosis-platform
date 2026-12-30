@@ -48,11 +48,13 @@
     </el-card>
 
     <el-card shadow="never" class="table-card">
-      <el-table v-loading="loading" :data="records" stripe row-key="id">
-        <el-table-column prop="reportCode" label="故障ID" width="185" />
+      <el-table class="ai-module-table" v-loading="loading" :data="records" stripe row-key="id">
+        <el-table-column prop="reportCode" label="故障ID" min-width="250" show-overflow-tooltip />
         <el-table-column prop="targetNameSnapshot" label="预测对象" min-width="230" show-overflow-tooltip />
         <el-table-column prop="indicatorCategory" label="指标类别" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="faultType" label="预测故障类型" min-width="210" show-overflow-tooltip />
+        <el-table-column prop="faultType" label="预测故障类型" min-width="210" show-overflow-tooltip>
+          <template #default="{ row }">{{ formatFaultPredictionModelText(row.faultType) }}</template>
+        </el-table-column>
         <el-table-column prop="alertTime" label="告警时间" width="180">
           <template #default="{ row }">{{ formatTime(row.alertTime) }}</template>
         </el-table-column>
@@ -62,9 +64,9 @@
         <el-table-column prop="processStatus" label="处理状态" width="105">
           <template #default="{ row }"><el-tag :type="statusType(row.processStatus)" effect="light">{{ statusText(row.processStatus) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="145" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link :icon="View" @click="openDetail(row.id)">查看详情</el-button>
+            <el-button class="ai-detail-button" type="primary" :icon="View" @click="openDetail(row.id)">查看详情</el-button>
             <el-button v-if="canDelete" type="danger" link :icon="Delete" title="删除预警" @click="removeByRow(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -95,7 +97,7 @@
           </div>
           <div class="detail-field">
             <div class="section-label">预测故障类型</div>
-            <div class="readonly-field">{{ detail.faultType || '-' }}</div>
+            <div class="readonly-field">{{ formatFaultPredictionModelText(detail.faultType) || '-' }}</div>
           </div>
           <div class="detail-field">
             <div class="section-label">{{ isAtDetail ? '最高异常分数样本的模拟时间' : '预计发生时间' }}</div>
@@ -103,8 +105,8 @@
           </div>
 
           <div v-if="isAtDetail" class="detail-section at-summary">
-            <div class="section-label">AT 演示检测结果</div>
-            <div>模型版本：{{ detail.modelVersion || '-' }}</div>
+            <div class="section-label">{{ FAULT_PREDICTION_MODEL_NAME }} · 演示检测结果</div>
+            <div>模型版本：{{ detail.modelVersion?.replace(`${FAULT_PREDICTION_MODEL_CODE}-`, '') || '-' }}</div>
             <div>最高异常分数：{{ detail.anomalyScore ?? '-' }}</div>
             <div>检测阈值：{{ detail.scoreThreshold ?? '-' }}</div>
             <div>异常样本位置（从 0 开始）：{{ anomalyIndices.join('、') || '无' }}</div>
@@ -119,9 +121,9 @@
           </div>
 
           <div class="detail-section">
-            <div class="section-label">{{ isAtDetail ? `AT 异常分数走势（${trend.length} 个样本）` : '指标走势' }}</div>
+            <div class="section-label">{{ isAtDetail ? `异常分数走势（${trend.length} 个样本）` : '指标走势' }}</div>
             <div class="trend-box">
-              <svg viewBox="0 0 500 212" role="img" :aria-label="isAtDetail ? 'AT 异常分数走势，红点为异常样本' : '指标走势'">
+              <svg viewBox="0 0 500 212" role="img" :aria-label="isAtDetail ? '异常分数走势，红点为异常样本' : '指标走势'">
                 <line v-for="line in trendGrid" :key="line.y" x1="50" :y1="line.y" x2="460" :y2="line.y" stroke="#d8dee9" stroke-dasharray="3 4" />
                 <text v-for="line in trendGrid" :key="`label-${line.y}`" x="5" :y="line.y + 4" fill="#94a3b8" font-size="12">{{ line.label }}</text>
                 <line v-if="isAtDetail && thresholdY !== null" x1="50" :y1="thresholdY" x2="460" :y2="thresholdY" stroke="#dc2626" stroke-dasharray="5 4" />
@@ -134,21 +136,11 @@
 
           <div class="detail-section">
             <div class="section-label">预测说明</div>
-            <div class="readonly-text">{{ detail.forecastDescription || '-' }}</div>
+            <div class="readonly-text">{{ formatFaultPredictionModelText(detail.forecastDescription) || '-' }}</div>
           </div>
           <div class="detail-section">
             <div class="section-label">处理建议</div>
             <div class="readonly-text">{{ detail.handleSuggestion || '-' }}</div>
-          </div>
-
-          <div class="detail-section outcomes-section">
-            <div class="section-label">预期成效</div>
-            <ul class="outcomes-list">
-              <li>故障预测准确率达到60%</li>
-              <li>预测准确率提升至少15%以上</li>
-              <li>故障修复时间平均在2小时内</li>
-              <li>修复效率提升至少30%以上</li>
-            </ul>
           </div>
 
           <div class="detail-section history-section">
@@ -184,6 +176,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { deleteFaultAlert, getFaultAlertDetail, getFaultAlerts, handleFaultAlert, type FaultAlertDetail, type FaultAlertItem, type FaultAlertQuery, type FaultAlertStatus } from '@/api/modules/ai'
 import { useUserStore } from '@/stores/user'
 import { useRoute, useRouter } from 'vue-router'
+import { FAULT_PREDICTION_MODEL_CODE, FAULT_PREDICTION_MODEL_NAME, formatFaultPredictionModelText } from './faultPredictionModelDisplay'
 
 const route = useRoute()
 const router = useRouter()
@@ -197,7 +190,7 @@ const query = reactive<FaultAlertQuery>({ pageNo: 1, pageSize: 10, keyword: '', 
 const canDelete = computed(() => userStore.hasPermission('ai:fault:delete'))
 const faultIdFilter = computed(() => typeof route.query.faultId === 'string' ? route.query.faultId.trim() : '')
 
-const isAtDetail = computed(() => detail.value?.modelCode === 'anomaly-transformer-smd')
+const isAtDetail = computed(() => detail.value?.modelCode === FAULT_PREDICTION_MODEL_CODE)
 interface TrendPoint { index?: number; time?: string; value: number; anomaly?: boolean }
 const trend = computed<TrendPoint[]>(() => {
   if (!detail.value?.trendJson) return []
@@ -300,8 +293,6 @@ onMounted(() => { applyFaultIdFilter(); loadData() })
 .confidence-row > span { min-width: 48px; color: #234bc5; font-size: 13px; text-align: right; }
 .at-summary { display: grid; gap: 7px; padding: 14px; border: 1px solid #dce5f2; border-radius: 12px; background: #f8fafc; color: #475569; font-size: 13px; line-height: 1.5; }
 .at-summary .section-label { margin-bottom: 2px; }
-.outcomes-section { padding: 14px; border: 1px solid #dce5f2; border-radius: 12px; background: #fbfcfe; }
-.outcomes-list { display: grid; gap: 8px; margin: 0; padding-left: 20px; color: #475569; font-size: 13px; line-height: 1.5; }
 .trend-box { height: 225px; border: 1px solid #dce5f2; border-radius: 12px; background: #fbfcfe; padding: 8px 10px 0; }
 .trend-box svg { display: block; width: 100%; height: 100%; }
 .process-summary { display: flex; align-items: center; gap: 12px; color: #8b94a4; font-size: 13px; }

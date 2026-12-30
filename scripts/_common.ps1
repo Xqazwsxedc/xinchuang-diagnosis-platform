@@ -87,6 +87,8 @@ function Get-MavenCommand {
 }
 
 function Import-LocalRuntimeEnvironment {
+  param([string[]] $Names)
+
   $envFile = Join-Path $Script:ProjectRoot "deploy\windows\.env"
   if (-not (Test-Path -LiteralPath $envFile)) {
     return
@@ -94,7 +96,7 @@ function Import-LocalRuntimeEnvironment {
 
   $allowedNames = @(
     "DB_HOST", "DB_PORT", "DB_NAME", "DB_USERNAME", "DB_PASSWORD",
-    "JWT_SECRET", "KNOWLEDGE_STORAGE_ROOT",
+    "JWT_SECRET", "JWT_EXPIRE_SECONDS", "KNOWLEDGE_STORAGE_ROOT",
     "BOOTSTRAP_ADMIN_ENABLED", "BOOTSTRAP_ADMIN_USERNAME", "BOOTSTRAP_ADMIN_PASSWORD",
     "MONITORING_PROMETHEUS_BASE_URL", "MONITORING_PROMETHEUS_CONNECT_TIMEOUT",
     "MONITORING_PROMETHEUS_READ_TIMEOUT", "MONITORING_PROMETHEUS_ALLOWED_HOSTS",
@@ -102,11 +104,15 @@ function Import-LocalRuntimeEnvironment {
     "MONITORING_TARGETS_MYSQL_INSTANCE",
     "AI_ENGINE_SQL_OPTIMIZATION_ENABLED", "AI_ENGINE_SQL_OPTIMIZATION_BASE_URL",
     "AI_ENGINE_SQL_OPTIMIZATION_CONNECT_TIMEOUT", "AI_ENGINE_SQL_OPTIMIZATION_READ_TIMEOUT",
-    "AI_ENGINE_SQL_OPTIMIZATION_MODEL_CODE"
+    "AI_ENGINE_SQL_OPTIMIZATION_MODEL_CODE", "SQL_ENGINE_OPTIMIZE_MODEL_PATH",
     "AI_ENGINE_BENTOML_BASE_URL", "AI_ENGINE_BENTOML_CONNECT_TIMEOUT", "AI_ENGINE_BENTOML_READ_TIMEOUT",
     "AI_ENGINE_AT_BASE_URL", "AI_ENGINE_AT_READ_TIMEOUT",
-    "AI_ENGINE_PENDING_SCAN_INITIAL_DELAY_MS", "AI_ENGINE_PENDING_SCAN_DELAY_MS"
+    "AI_ENGINE_PENDING_SCAN_INITIAL_DELAY_MS", "AI_ENGINE_PENDING_SCAN_DELAY_MS",
+    "NODE_HOME", "LOCAL_MARIADB_HOME"
   )
+  if ($Names) {
+    $allowedNames = $allowedNames | Where-Object { $_ -in $Names }
+  }
   foreach ($line in Get-Content -LiteralPath $envFile) {
     if ($line -match '^\s*#' -or [string]::IsNullOrWhiteSpace($line)) {
       continue
@@ -126,11 +132,24 @@ function Initialize-NodePnpmEnv {
   $env:COREPACK_ENABLE_PROJECT_SPEC = "0"
   $env:npm_config_manage_package_manager_versions = "false"
 
+  Import-LocalRuntimeEnvironment -Names 'NODE_HOME'
+  if ($env:NODE_HOME -and (Test-Path -LiteralPath (Join-Path $env:NODE_HOME 'node.exe') -PathType Leaf)) {
+    Add-PathPrefix -Path $env:NODE_HOME
+    return
+  }
+
   $bundledNode = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin"
   Add-PathPrefix -Path $bundledNode
 }
 
 function Get-PnpmCommand {
+  if ($env:NODE_HOME) {
+    $localPnpm = Join-Path $env:NODE_HOME 'pnpm.cmd'
+    if (Test-Path -LiteralPath $localPnpm -PathType Leaf) {
+      return $localPnpm
+    }
+  }
+
   $bundledPnpm = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-runtime\dependencies\bin\pnpm.cmd"
   $fallbackPnpm = Join-Path $env:USERPROFILE ".cache\codex-runtimes\codex-primary-runtime\dependencies\bin\fallback\pnpm.cmd"
 

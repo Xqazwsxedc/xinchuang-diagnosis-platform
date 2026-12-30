@@ -17,6 +17,7 @@ export interface AiQuery {
   creatorName?: string
   createdDate?: string
   taskType?: AiTaskType
+  taskId?: string
   knowledgeType?: KnowledgeType
   targetType?: TargetType
   status?: string

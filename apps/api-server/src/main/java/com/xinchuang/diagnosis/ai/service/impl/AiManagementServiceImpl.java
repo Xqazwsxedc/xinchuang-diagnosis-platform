@@ -418,13 +418,14 @@ public class AiManagementServiceImpl implements AiManagementService {
     @Override
     public PageResponse<TaskExecRecord> pageExecutions(AiPageQuery query) {
         LambdaQueryWrapper<TaskExecRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(query.getTaskId() != null, TaskExecRecord::getTaskId, query.getTaskId());
         if (StringUtils.hasText(query.getTaskType())) {
             wrapper.eq(TaskExecRecord::getTaskType, query.getTaskType());
         }
         if (StringUtils.hasText(query.getStatus())) {
             wrapper.eq(TaskExecRecord::getExecutionStatus, query.getStatus());
         }
-        wrapper.orderByDesc(TaskExecRecord::getStartTime);
+        wrapper.orderByDesc(TaskExecRecord::getStartTime, TaskExecRecord::getId);
         Page<TaskExecRecord> page = taskExecRecordMapper.selectPage(new Page<>(query.getPageNo(), query.getPageSize()), wrapper);
         return PageResponse.of(page.getRecords(), page.getTotal(), page.getCurrent(), page.getSize());
     }
@@ -653,6 +654,7 @@ public class AiManagementServiceImpl implements AiManagementService {
     @Override
     public PageResponse<OptimizationReport> pageOptimizationReports(AiPageQuery query) {
         LambdaQueryWrapper<OptimizationReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(query.getTaskId() != null, OptimizationReport::getTaskId, query.getTaskId());
         if (StringUtils.hasText(query.getKeyword())) {
             wrapper.and(w -> w.like(OptimizationReport::getReportCode, query.getKeyword()).or().like(OptimizationReport::getOptimizationProblem, query.getKeyword()));
         }
@@ -672,7 +674,7 @@ public class AiManagementServiceImpl implements AiManagementService {
             }
             wrapper.in(OptimizationReport::getCreatedBy, creatorIds);
         }
-        wrapper.orderByDesc(OptimizationReport::getUpdatedAt);
+        wrapper.orderByDesc(OptimizationReport::getUpdatedAt, OptimizationReport::getId);
         Page<OptimizationReport> page = optimizationReportMapper.selectPage(new Page<>(query.getPageNo(), query.getPageSize()), wrapper);
         populateOptimizationCreatorNames(page.getRecords());
         return PageResponse.of(page.getRecords(), page.getTotal(), page.getCurrent(), page.getSize());

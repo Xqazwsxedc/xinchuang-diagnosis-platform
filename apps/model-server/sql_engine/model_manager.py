@@ -51,29 +51,42 @@ class LazyModelManager:
                         stage="model_loading",
                     ) from exc
                 messages = [{"role": "user", "content": prompt}]
-                if getattr(self._tokenizer, "chat_template", None):
-                    rendered = self._tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-                else:
-                    rendered = prompt
-                inputs = self._tokenizer(rendered, return_tensors="pt").to(self._model.device)
+                inputs = None
+                if self._tokenizer is not None:
+                    if getattr(self._tokenizer, "chat_template", None):
+                        rendered = self._tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+                    else:
+                        rendered = prompt
+                    inputs = self._tokenizer(rendered, return_tensors="pt").to(self._model.device)
                 generated: list[str] = []
                 candidate_count = max(1, min(int(num_candidates), 3))
                 for candidate_index in range(candidate_count):
-                    generation_kwargs = {
-                        "max_new_tokens": max_tokens,
-                        "min_new_tokens": min(4, max_tokens),
-                        "do_sample": candidate_index > 0,
-                        "repetition_penalty": 1.0,
-                    }
-                    if candidate_index > 0:
-                        generation_kwargs.update(temperature=0.7, top_p=0.9)
-                    output = self._model.generate(**inputs, **generation_kwargs)
-                    generated_tokens = output[0][inputs["input_ids"].shape[-1]:]
-                    text = self._tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
+                    sample = candidate_index > 0
+                    if inputs is None:
+                        completion = self._model.create_chat_completion(
+                            messages=messages,
+                            max_tokens=max_tokens,
+                            temperature=0.7 if sample else 0.0,
+                            top_p=0.9 if sample else 1.0,
+                            repeat_penalty=1.0,
+                        )
+                        text = (completion["choices"][0]["message"]["content"] or "").strip()
+                    else:
+                        generation_kwargs = {
+                            "max_new_tokens": max_tokens,
+                            "min_new_tokens": min(4, max_tokens),
+                            "do_sample": sample,
+                            "repetition_penalty": 1.0,
+                        }
+                        if sample:
+                            generation_kwargs.update(temperature=0.7, top_p=0.9)
+                        output = self._model.generate(**inputs, **generation_kwargs)
+                        generated_tokens = output[0][inputs["input_ids"].shape[-1]:]
+                        text = self._tokenizer.decode(generated_tokens, skip_special_tokens=True).strip()
+                        del output, generated_tokens
+                        gc.collect()
                     if text:
                         generated.append(text)
-                    del output, generated_tokens
-                    gc.collect()
                 if not generated:
                     raise ModelUnavailableError(
                         "模型返回空结果。",
@@ -95,13 +108,23 @@ class LazyModelManager:
         if self._task == task and self._model is not None:
             return
         self._release_current_model()
+        local_path = os.getenv("SQL_ENGINE_OPTIMIZE_MODEL_PATH") if task == "optimize" else None
+        if local_path and local_path.lower().endswith(".gguf"):
+            from llama_cpp import Llama
+
+            self._model = Llama(model_path=local_path, n_ctx=0, verbose=False)
+            self._task = task
+            return
+
         import torch
 
         self._install_text_only_vision_compat()
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         model_name = self.MODEL_NAMES[task]
-        self._tokenizer = AutoTokenizer.from_pretrained(model_name)
+        model_source = local_path or model_name
+        source_options = {"local_files_only": True} if local_path else {}
+        self._tokenizer = AutoTokenizer.from_pretrained(model_source, **source_options)
         kwargs = {
             "device_map": "auto" if torch.cuda.is_available() else "cpu",
             "attn_implementation": "eager",
@@ -120,8 +143,9 @@ class LazyModelManager:
             except (ImportError, RuntimeError):
                 kwargs["torch_dtype"] = torch.float16
         else:
-            kwargs["torch_dtype"] = torch.float32
-        self._model = AutoModelForCausalLM.from_pretrained(model_name, **kwargs)
+            # Preserve the checkpoint dtype for the configured local model to fit in memory.
+            kwargs["torch_dtype"] = "auto" if local_path else torch.float32
+        self._model = AutoModelForCausalLM.from_pretrained(model_source, **source_options, **kwargs)
         self._task = task
 
     @staticmethod

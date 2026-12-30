@@ -160,6 +160,47 @@ body {
   padding-top: 16px;
 }
 
+.ai-module-table .el-table__body td.el-table__cell {
+  height: 64px;
+}
+
+
+.ai-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.ai-task-actions .ai-task-action-trigger {
+  display: inline-flex;
+}
+
+.ai-task-actions .el-button + .el-button {
+  margin-left: 0;
+}
+
+.ai-detail-button.el-button {
+  width: 104px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--app-primary-dark), #3b82f6);
+  color: #fff;
+  font-weight: 600;
+}
+
+.ai-detail-button.el-button:hover {
+  filter: brightness(1.08);
+}
+
+.ai-detail-button.el-button:focus-visible {
+  outline: 2px solid var(--app-primary-dark);
+  outline-offset: 2px;
+}
+
+
 .login-page {
   min-height: 100vh;
   display: grid;

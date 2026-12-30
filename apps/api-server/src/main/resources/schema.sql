@@ -342,6 +342,13 @@ CREATE TABLE IF NOT EXISTS sys_config (
   KEY idx_sys_config_deleted (deleted)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统配置';
 
+CREATE TABLE IF NOT EXISTS system_announcement (
+  id BIGINT PRIMARY KEY,
+  first_message VARCHAR(160) NOT NULL,
+  second_message VARCHAR(160) NOT NULL DEFAULT '',
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统公告';
+
 CREATE TABLE IF NOT EXISTS system_notification (
   id BIGINT PRIMARY KEY,
   receiver_id BIGINT NOT NULL COMMENT '接收用户ID',

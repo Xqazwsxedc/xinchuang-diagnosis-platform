@@ -206,6 +206,11 @@ export interface DictItemPayload {
 
 export type ConfigType = 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'JSON'
 
+export interface AnnouncementContent {
+  firstMessage: string
+  secondMessage: string
+}
+
 export interface ConfigItem {
   id: string
   configKey: string
@@ -400,6 +405,14 @@ export function updateDictItemStatus(id: string, status: UserStatus) {
 
 export function deleteDictItem(id: string) {
   return http.delete(`/system/dict/items/${id}`) as unknown as Promise<void>
+}
+
+export function getAnnouncement() {
+  return http.get('/system/announcement') as unknown as Promise<AnnouncementContent>
+}
+
+export function publishAnnouncement(content: AnnouncementContent) {
+  return http.put('/system/announcement', content) as unknown as Promise<AnnouncementContent>
 }
 
 export function getConfigs(params: ConfigQuery) {
